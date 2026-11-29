@@ -1,0 +1,44 @@
+{
+  "file_path": "src/config/env.config.ts",
+  "language": "TypeScript",
+  "lines_of_code": 20,
+  "module_id": "config",
+  "subsystem_id": "shared-infrastructure",
+  "role": "config",
+  "is_entry_point": false,
+  "entry_point_reason": null,
+  "exports": [
+    "AppConfig",
+    "loadAppConfig"
+  ],
+  "symbols": [
+    {
+      "name": "AppConfig",
+      "kind": "interface",
+      "is_exported": true,
+      "start_line": 4,
+      "end_line": 20,
+      "docstring": ""
+    },
+    {
+      "name": "loadAppConfig",
+      "kind": "function",
+      "is_exported": true,
+      "start_line": 12,
+      "end_line": 20,
+      "docstring": ""
+    }
+  ],
+  "internal_dependencies": [],
+  "external_packages": [],
+  "dependents": [
+    "src/auth/jwt.utils.ts",
+    "src/database/database.ts",
+    "src/main.ts",
+    "src/payments/payment.gateway.ts"
+  ],
+  "in_degree": 4,
+  "out_degree": 0,
+  "risk_level": "CRITICAL",
+  "summary": "env.config.ts (config in 'config'): Centralized environment variable parser and runtime configuration validator."
+}

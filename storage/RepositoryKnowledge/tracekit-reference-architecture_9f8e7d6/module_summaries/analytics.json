@@ -1,0 +1,22 @@
+{
+  "module_id": "analytics",
+  "name": "Analytics Module",
+  "subsystem_id": "core-domain",
+  "path_prefix": "src/analytics",
+  "file_count": 2,
+  "important_files": [
+    "analytics/feature_extractor.py",
+    "analytics/risk_scorer.py"
+  ],
+  "exported_symbols": [
+    "extract_order_velocity_features",
+    "FraudRiskScorer"
+  ],
+  "roles_present": [
+    "module"
+  ],
+  "depends_on": [],
+  "depended_on_by": [],
+  "responsibility": "Analytics Module encapsulates 2 source file(s) (analytics/feature_extractor.py, analytics/risk_scorer.py). It exposes extract_order_velocity_features, FraudRiskScorer, depends on no internal modules, and serves top-level application entry points.",
+  "internal_relationships": "Coordinates 2 file(s) across roles (module); imports from no external internal modules and provides interfaces to application entry points."
+}

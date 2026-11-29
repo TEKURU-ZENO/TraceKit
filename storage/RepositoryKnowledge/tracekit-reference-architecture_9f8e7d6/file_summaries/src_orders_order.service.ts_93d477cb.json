@@ -1,0 +1,37 @@
+{
+  "file_path": "src/orders/order.service.ts",
+  "language": "TypeScript",
+  "lines_of_code": 20,
+  "module_id": "orders",
+  "subsystem_id": "core-domain",
+  "role": "service",
+  "is_entry_point": false,
+  "entry_point_reason": null,
+  "exports": [
+    "OrderService"
+  ],
+  "symbols": [
+    {
+      "name": "OrderService",
+      "kind": "class",
+      "is_exported": true,
+      "start_line": 9,
+      "end_line": 20,
+      "docstring": ""
+    }
+  ],
+  "internal_dependencies": [
+    "src/orders/order.repository.ts",
+    "src/payments/payment.gateway.ts",
+    "src/user/user.service.ts",
+    "src/notifications/notification.dispatcher.ts"
+  ],
+  "external_packages": [],
+  "dependents": [
+    "src/api/order.controller.ts"
+  ],
+  "in_degree": 1,
+  "out_degree": 4,
+  "risk_level": "LOW",
+  "summary": "order.service.ts (service in 'orders'): Transactional order orchestration service coordinating user verification, order creation, payment settlement, and notifications."
+}

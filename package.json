@@ -1,0 +1,26 @@
+{
+  "name": "tracekit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI-Powered Codebase Intelligence & Whole-Codebase Understanding Platform",
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "build": "pnpm --filter @tracekit/config build && pnpm --filter @tracekit/utils build && pnpm --filter @tracekit/parser build && pnpm --filter @tracekit/graph-engine build && pnpm --filter @tracekit/ui build && pnpm --filter @tracekit/api build && pnpm --filter @tracekit/web build",
+    "dev": "turbo run dev --parallel",
+    "test": "pnpm --filter @tracekit/utils test && pnpm --filter @tracekit/parser test && pnpm --filter @tracekit/graph-engine test && pnpm --filter @tracekit/api test",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "turbo run lint",
+    "ai:dev": "python -m uvicorn services.ai_service.main:app --host 127.0.0.1 --port 8000 --reload",
+    "ai:test": "python -m pytest services/ai_service/tests -v",
+    "benchmarks:run": "python -m services.ai_service.benchmarks.run_benchmarks"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8",
+    "@types/node": "^22.10.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

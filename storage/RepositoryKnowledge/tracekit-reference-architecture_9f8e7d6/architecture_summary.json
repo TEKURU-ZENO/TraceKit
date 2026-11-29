@@ -1,0 +1,500 @@
+{
+  "generated_by": "structural-synthesis-engine",
+  "sections": {
+    "project_overview": {
+      "title": "01 \u2014 Project Overview",
+      "what_it_does": "`nexus-commerce-core` is a 20-file software system organized across 11 functional modules (analytics, api, auth, config, database, notifications) and 5 architectural subsystems.",
+      "problem_it_solves": "Nexus Commerce Core is a service-oriented order, authentication, payment, and notification backend platform built with TypeScript, Express, and a Python fraud-scoring analytics engine. It provides JWT session authentication, role-based access control, transactional order orchestration, payment gateway settlement, and real-time audit/webhook notifications.",
+      "intended_users": [
+        "Backend & Full-Stack Engineers extending domain services and APIs",
+        "System Architects reviewing module boundaries and dependency coupling"
+      ],
+      "main_features": [
+        "Analytics Module (`src/analytics`): Analytics Module encapsulates 2 source file(s) (analytics/feature_extractor.py, analytics/risk_scorer.py). It exposes extract_order_velocity_features, FraudRiskScorer, depends on no internal modules, and serves top-level application entry points.",
+        "Api Module (`src/api`): Api Module encapsulates 3 source file(s) (src/api/auth.controller.ts, src/api/order.controller.ts, src/api/routes.ts). It exposes AuthController, OrderController, registerApiRoutes, depends on auth, orders, user, and serves src.",
+        "Auth Module (`src/auth`): Auth Module encapsulates 3 source file(s) (src/auth/auth.middleware.ts, src/auth/auth.service.ts, src/auth/jwt.utils.ts). It exposes requireAuthenticatedUser, AuthService, SessionTokenClaims, signJwtToken, verifyJwtToken, depends on config, database, notifications, user, and serves api.",
+        "Config Module (`src/config`): Config Module encapsulates 1 source file(s) (src/config/env.config.ts). It exposes AppConfig, loadAppConfig, depends on no internal modules, and serves auth, database, payments, src.",
+        "Database Module (`src/database`): Database Module encapsulates 2 source file(s) (src/database/database.ts, src/database/schema.types.ts). It exposes QueryResult, executeQuery, initializeDatabasePool, runInTransaction, OrderRecord, UserRecord, depends on config, and serves auth, notifications, orders, payments, src, user."
+      ],
+      "citations": [
+        "src/main.ts",
+        "README.md"
+      ]
+    },
+    "architecture_overview": {
+      "title": "02 \u2014 Architecture Overview",
+      "architectural_pattern": "Layered Modular Service Architecture",
+      "frontend_backend_split": "Service-and-domain oriented backend codebase with structured module boundaries.",
+      "services_and_modules": [
+        "API & Request Routing Subsystem: encompasses modules api (3 files)",
+        "Core Domain & Business Logic Subsystem: encompasses modules analytics, notifications, orders, payments, root, src, user (11 files)",
+        "Data Access & Persistence Subsystem: encompasses modules database (2 files)",
+        "Authentication & Security Subsystem: encompasses modules auth (3 files)",
+        "Shared Configuration & Utilities Subsystem: encompasses modules config (1 files)"
+      ],
+      "database_and_integrations": [
+        "Persistence & data access managed in `src/database/database.ts`",
+        "Persistence & data access managed in `src/database/schema.types.ts`",
+        "Persistence & data access managed in `src/orders/order.repository.ts`",
+        "Persistence & data access managed in `src/user/user.repository.ts`"
+      ],
+      "tech_stack": [
+        "Markdown",
+        "Python",
+        "TypeScript"
+      ],
+      "citations": [
+        "src/config/env.config.ts",
+        "src/database/database.ts",
+        "src/notifications/audit.logger.ts",
+        "src/database/schema.types.ts"
+      ]
+    },
+    "how_it_works": {
+      "title": "03 \u2014 How the Application Works",
+      "application_startup": "Application execution initializes through entry point(s) `src/main.ts`, which wire configuration and dispatch into downstream modules.",
+      "user_journeys": [
+        {
+          "name": "Execution Flow from main.ts",
+          "entry_point": "src/main.ts",
+          "steps": [
+            "1. Execution starts at entry point `src/main.ts` (Contains server or runtime bootstrap invocation).",
+            "2. `src/main.ts` invokes `src/config/env.config.ts` (config in `config` module).",
+            "3. `src/main.ts` invokes `src/database/database.ts` (repository in `database` module).",
+            "4. `src/main.ts` invokes `src/api/routes.ts` (router in `api` module).",
+            "5. `src/main.ts` invokes `src/notifications/audit.logger.ts` (module in `notifications` module).",
+            "6. `src/api/routes.ts` invokes `src/api/auth.controller.ts` (controller in `api` module).",
+            "7. `src/api/routes.ts` invokes `src/api/order.controller.ts` (controller in `api` module).",
+            "8. `src/api/routes.ts` invokes `src/auth/auth.middleware.ts` (middleware in `auth` module)."
+          ],
+          "involved_files": [
+            "src/main.ts",
+            "src/config/env.config.ts",
+            "src/database/database.ts",
+            "src/api/routes.ts",
+            "src/notifications/audit.logger.ts",
+            "src/api/auth.controller.ts",
+            "src/api/order.controller.ts",
+            "src/auth/auth.middleware.ts"
+          ]
+        }
+      ],
+      "request_lifecycle": "Requests enter through the entry/routing layer, pass through authentication or validation guards where configured, execute domain business rules in service modules, and persist or retrieve state through repository/data abstractions.",
+      "data_flow": "Directed dependency analysis identified 35 structural import edges connecting 1 entry point(s) down to 4 shared core foundation module(s).",
+      "citations": [
+        "src/main.ts",
+        "src/config/env.config.ts",
+        "src/database/database.ts"
+      ]
+    },
+    "module_breakdown": [
+      {
+        "module_id": "analytics",
+        "name": "Analytics Module",
+        "subsystem_id": "core-domain",
+        "path_prefix": "src/analytics",
+        "file_count": 2,
+        "important_files": [
+          "analytics/feature_extractor.py",
+          "analytics/risk_scorer.py"
+        ],
+        "exported_symbols": [
+          "extract_order_velocity_features",
+          "FraudRiskScorer"
+        ],
+        "roles_present": [
+          "module"
+        ],
+        "depends_on": [],
+        "depended_on_by": [],
+        "responsibility": "Analytics Module encapsulates 2 source file(s) (analytics/feature_extractor.py, analytics/risk_scorer.py). It exposes extract_order_velocity_features, FraudRiskScorer, depends on no internal modules, and serves top-level application entry points.",
+        "internal_relationships": "Coordinates 2 file(s) across roles (module); imports from no external internal modules and provides interfaces to application entry points."
+      },
+      {
+        "module_id": "api",
+        "name": "Api Module",
+        "subsystem_id": "api-layer",
+        "path_prefix": "src/api",
+        "file_count": 3,
+        "important_files": [
+          "src/api/auth.controller.ts",
+          "src/api/order.controller.ts",
+          "src/api/routes.ts"
+        ],
+        "exported_symbols": [
+          "AuthController",
+          "OrderController",
+          "registerApiRoutes"
+        ],
+        "roles_present": [
+          "controller",
+          "router"
+        ],
+        "depends_on": [
+          "auth",
+          "orders",
+          "user"
+        ],
+        "depended_on_by": [
+          "src"
+        ],
+        "responsibility": "Api Module encapsulates 3 source file(s) (src/api/auth.controller.ts, src/api/order.controller.ts, src/api/routes.ts). It exposes AuthController, OrderController, registerApiRoutes, depends on auth, orders, user, and serves src.",
+        "internal_relationships": "Coordinates 3 file(s) across roles (controller, router); imports from auth, orders, user and provides interfaces to src."
+      },
+      {
+        "module_id": "auth",
+        "name": "Auth Module",
+        "subsystem_id": "security-auth",
+        "path_prefix": "src/auth",
+        "file_count": 3,
+        "important_files": [
+          "src/auth/auth.middleware.ts",
+          "src/auth/auth.service.ts",
+          "src/auth/jwt.utils.ts"
+        ],
+        "exported_symbols": [
+          "requireAuthenticatedUser",
+          "AuthService",
+          "SessionTokenClaims",
+          "signJwtToken",
+          "verifyJwtToken"
+        ],
+        "roles_present": [
+          "middleware",
+          "service",
+          "utility"
+        ],
+        "depends_on": [
+          "config",
+          "database",
+          "notifications",
+          "user"
+        ],
+        "depended_on_by": [
+          "api"
+        ],
+        "responsibility": "Auth Module encapsulates 3 source file(s) (src/auth/auth.middleware.ts, src/auth/auth.service.ts, src/auth/jwt.utils.ts). It exposes requireAuthenticatedUser, AuthService, SessionTokenClaims, signJwtToken, verifyJwtToken, depends on config, database, notifications, user, and serves api.",
+        "internal_relationships": "Coordinates 3 file(s) across roles (middleware, service, utility); imports from config, database, notifications, user and provides interfaces to api."
+      },
+      {
+        "module_id": "config",
+        "name": "Config Module",
+        "subsystem_id": "shared-infrastructure",
+        "path_prefix": "src/config",
+        "file_count": 1,
+        "important_files": [
+          "src/config/env.config.ts"
+        ],
+        "exported_symbols": [
+          "AppConfig",
+          "loadAppConfig"
+        ],
+        "roles_present": [
+          "config"
+        ],
+        "depends_on": [],
+        "depended_on_by": [
+          "auth",
+          "database",
+          "payments",
+          "src"
+        ],
+        "responsibility": "Config Module encapsulates 1 source file(s) (src/config/env.config.ts). It exposes AppConfig, loadAppConfig, depends on no internal modules, and serves auth, database, payments, src.",
+        "internal_relationships": "Coordinates 1 file(s) across roles (config); imports from no external internal modules and provides interfaces to auth, database, payments, src."
+      },
+      {
+        "module_id": "database",
+        "name": "Database Module",
+        "subsystem_id": "data-persistence",
+        "path_prefix": "src/database",
+        "file_count": 2,
+        "important_files": [
+          "src/database/database.ts",
+          "src/database/schema.types.ts"
+        ],
+        "exported_symbols": [
+          "QueryResult",
+          "executeQuery",
+          "initializeDatabasePool",
+          "runInTransaction",
+          "OrderRecord",
+          "UserRecord"
+        ],
+        "roles_present": [
+          "repository"
+        ],
+        "depends_on": [
+          "config"
+        ],
+        "depended_on_by": [
+          "auth",
+          "notifications",
+          "orders",
+          "payments",
+          "src",
+          "user"
+        ],
+        "responsibility": "Database Module encapsulates 2 source file(s) (src/database/database.ts, src/database/schema.types.ts). It exposes QueryResult, executeQuery, initializeDatabasePool, runInTransaction, OrderRecord, UserRecord, depends on config, and serves auth, notifications, orders, payments, src, user.",
+        "internal_relationships": "Coordinates 2 file(s) across roles (repository); imports from config and provides interfaces to auth, notifications, orders, payments, src, user."
+      },
+      {
+        "module_id": "notifications",
+        "name": "Notifications Module",
+        "subsystem_id": "core-domain",
+        "path_prefix": "src/notifications",
+        "file_count": 2,
+        "important_files": [
+          "src/notifications/audit.logger.ts",
+          "src/notifications/notification.dispatcher.ts"
+        ],
+        "exported_symbols": [
+          "AuditLogger",
+          "NotificationDispatcher"
+        ],
+        "roles_present": [
+          "module"
+        ],
+        "depends_on": [
+          "database"
+        ],
+        "depended_on_by": [
+          "auth",
+          "orders",
+          "payments",
+          "src",
+          "user"
+        ],
+        "responsibility": "Notifications Module encapsulates 2 source file(s) (src/notifications/audit.logger.ts, src/notifications/notification.dispatcher.ts). It exposes AuditLogger, NotificationDispatcher, depends on database, and serves auth, orders, payments, src, user.",
+        "internal_relationships": "Coordinates 2 file(s) across roles (module); imports from database and provides interfaces to auth, orders, payments, src, user."
+      },
+      {
+        "module_id": "orders",
+        "name": "Orders Module",
+        "subsystem_id": "core-domain",
+        "path_prefix": "src/orders",
+        "file_count": 2,
+        "important_files": [
+          "src/orders/order.repository.ts",
+          "src/orders/order.service.ts"
+        ],
+        "exported_symbols": [
+          "OrderRepository",
+          "OrderService"
+        ],
+        "roles_present": [
+          "repository",
+          "service"
+        ],
+        "depends_on": [
+          "database",
+          "notifications",
+          "payments",
+          "user"
+        ],
+        "depended_on_by": [
+          "api"
+        ],
+        "responsibility": "Orders Module encapsulates 2 source file(s) (src/orders/order.repository.ts, src/orders/order.service.ts). It exposes OrderRepository, OrderService, depends on database, notifications, payments, user, and serves api.",
+        "internal_relationships": "Coordinates 2 file(s) across roles (repository, service); imports from database, notifications, payments, user and provides interfaces to api."
+      },
+      {
+        "module_id": "payments",
+        "name": "Payments Module",
+        "subsystem_id": "core-domain",
+        "path_prefix": "src/payments",
+        "file_count": 1,
+        "important_files": [
+          "src/payments/payment.gateway.ts"
+        ],
+        "exported_symbols": [
+          "PaymentGateway"
+        ],
+        "roles_present": [
+          "service"
+        ],
+        "depends_on": [
+          "config",
+          "database",
+          "notifications"
+        ],
+        "depended_on_by": [
+          "orders"
+        ],
+        "responsibility": "Payments Module encapsulates 1 source file(s) (src/payments/payment.gateway.ts). It exposes PaymentGateway, depends on config, database, notifications, and serves orders.",
+        "internal_relationships": "Coordinates 1 file(s) across roles (service); imports from config, database, notifications and provides interfaces to orders."
+      },
+      {
+        "module_id": "root",
+        "name": "Root Module",
+        "subsystem_id": "core-domain",
+        "path_prefix": "/",
+        "file_count": 1,
+        "important_files": [
+          "README.md"
+        ],
+        "exported_symbols": [],
+        "roles_present": [
+          "documentation"
+        ],
+        "depends_on": [],
+        "depended_on_by": [],
+        "responsibility": "Root Module encapsulates 1 source file(s) (README.md). It exposes internal domain logic, depends on no internal modules, and serves top-level application entry points.",
+        "internal_relationships": "Coordinates 1 file(s) across roles (documentation); imports from no external internal modules and provides interfaces to application entry points."
+      },
+      {
+        "module_id": "src",
+        "name": "Src Module",
+        "subsystem_id": "core-domain",
+        "path_prefix": "src/src",
+        "file_count": 1,
+        "important_files": [
+          "src/main.ts"
+        ],
+        "exported_symbols": [
+          "bootstrapApplication"
+        ],
+        "roles_present": [
+          "entry_point"
+        ],
+        "depends_on": [
+          "api",
+          "config",
+          "database",
+          "notifications"
+        ],
+        "depended_on_by": [],
+        "responsibility": "Src Module encapsulates 1 source file(s) (src/main.ts). It exposes bootstrapApplication, depends on api, config, database, notifications, and serves top-level application entry points.",
+        "internal_relationships": "Coordinates 1 file(s) across roles (entry_point); imports from api, config, database, notifications and provides interfaces to application entry points."
+      },
+      {
+        "module_id": "user",
+        "name": "User Module",
+        "subsystem_id": "core-domain",
+        "path_prefix": "src/user",
+        "file_count": 2,
+        "important_files": [
+          "src/user/user.repository.ts",
+          "src/user/user.service.ts"
+        ],
+        "exported_symbols": [
+          "UserRepository",
+          "UserService"
+        ],
+        "roles_present": [
+          "repository",
+          "service"
+        ],
+        "depends_on": [
+          "database",
+          "notifications"
+        ],
+        "depended_on_by": [
+          "api",
+          "auth",
+          "orders"
+        ],
+        "responsibility": "User Module encapsulates 2 source file(s) (src/user/user.repository.ts, src/user/user.service.ts). It exposes UserRepository, UserService, depends on database, notifications, and serves api, auth, orders.",
+        "internal_relationships": "Coordinates 2 file(s) across roles (repository, service); imports from database, notifications and provides interfaces to api, auth, orders."
+      }
+    ],
+    "developer_onboarding": {
+      "title": "05 \u2014 Developer Onboarding",
+      "install_and_run": [
+        "Install dependencies using the workspace package manager (pnpm install / pip install)",
+        "Start or inspect primary entry point: src/main.ts"
+      ],
+      "environment_variables": [
+        "DATABASE_URL",
+        "JWT_SECRET",
+        "NODE_ENV",
+        "PAYMENT_WEBHOOK_SECRET",
+        "PORT"
+      ],
+      "important_commands": [
+        "Run unit & integration test suites before modifying HIGH/CRITICAL risk nodes",
+        "Use Tracekit Impact Mode to inspect upstream dependents before changing exported signatures"
+      ],
+      "where_to_start": [
+        {
+          "task": "Trace application startup and top-level routing",
+          "start_at": "src/main.ts"
+        },
+        {
+          "task": "Inspect or refactor high-leverage core logic (impacts 15 upstream files)",
+          "start_at": "src/config/env.config.ts"
+        },
+        {
+          "task": "Inspect or refactor high-leverage core logic (impacts 13 upstream files)",
+          "start_at": "src/database/database.ts"
+        },
+        {
+          "task": "Inspect or refactor high-leverage core logic (impacts 10 upstream files)",
+          "start_at": "src/notifications/audit.logger.ts"
+        }
+      ],
+      "citations": [
+        "src/main.ts",
+        "src/config/env.config.ts",
+        "src/database/database.ts"
+      ]
+    },
+    "technical_assessment": {
+      "title": "06 \u2014 Technical Assessment",
+      "architectural_observations": [
+        "Repository exhibits a directed dependency density of 1.75 edges per file across 11 modules.",
+        "Identified 1 entry point(s) and 4 central structural hub(s)."
+      ],
+      "high_coupling_hotspots": [
+        {
+          "file_path": "src/config/env.config.ts",
+          "in_degree": 4,
+          "transitive_dependents": 15,
+          "risk_level": "CRITICAL",
+          "reason": "Directly imported by 4 file(s) and transitively impacts 15 upstream file(s) (CRITICAL structural coupling)."
+        },
+        {
+          "file_path": "src/database/database.ts",
+          "in_degree": 6,
+          "transitive_dependents": 13,
+          "risk_level": "CRITICAL",
+          "reason": "Directly imported by 6 file(s) and transitively impacts 13 upstream file(s) (CRITICAL structural coupling)."
+        },
+        {
+          "file_path": "src/notifications/audit.logger.ts",
+          "in_degree": 5,
+          "transitive_dependents": 10,
+          "risk_level": "HIGH",
+          "reason": "Directly imported by 5 file(s) and transitively impacts 10 upstream file(s) (HIGH structural coupling)."
+        },
+        {
+          "file_path": "src/database/schema.types.ts",
+          "in_degree": 2,
+          "transitive_dependents": 10,
+          "risk_level": "HIGH",
+          "reason": "Directly imported by 2 file(s) and transitively impacts 10 upstream file(s) (HIGH structural coupling)."
+        }
+      ],
+      "complex_modules": [
+        "`database` (2 files; depends on 1 module(s), depended on by 6 module(s))",
+        "`auth` (3 files; depends on 4 module(s), depended on by 1 module(s))",
+        "`notifications` (2 files; depends on 1 module(s), depended on by 5 module(s))"
+      ],
+      "missing_documentation": [
+        "No dedicated test files (`*.test.*` / `*.spec.*` / `tests/`) were discovered inside the parsed tree.",
+        "Module `api` (3 files) has no dedicated module-level documentation.",
+        "Module `auth` (3 files) has no dedicated module-level documentation."
+      ],
+      "investigation_areas": [
+        "Audit `src/config/env.config.ts` for interface stability since modifications propagate to 15 upstream file(s).",
+        "Audit `src/database/database.ts` for interface stability since modifications propagate to 13 upstream file(s).",
+        "Audit `src/notifications/audit.logger.ts` for interface stability since modifications propagate to 10 upstream file(s)."
+      ],
+      "citations": [
+        "src/config/env.config.ts",
+        "src/database/database.ts",
+        "src/notifications/audit.logger.ts"
+      ]
+    }
+  },
+  "analysis_id": "tracekit-reference-architecture_9f8e7d6"
+}

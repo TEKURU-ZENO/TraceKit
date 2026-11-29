@@ -1,0 +1,26 @@
+{
+  "module_id": "config",
+  "name": "Config Module",
+  "subsystem_id": "shared-infrastructure",
+  "path_prefix": "src/config",
+  "file_count": 1,
+  "important_files": [
+    "src/config/env.config.ts"
+  ],
+  "exported_symbols": [
+    "AppConfig",
+    "loadAppConfig"
+  ],
+  "roles_present": [
+    "config"
+  ],
+  "depends_on": [],
+  "depended_on_by": [
+    "auth",
+    "database",
+    "payments",
+    "src"
+  ],
+  "responsibility": "Config Module encapsulates 1 source file(s) (src/config/env.config.ts). It exposes AppConfig, loadAppConfig, depends on no internal modules, and serves auth, database, payments, src.",
+  "internal_relationships": "Coordinates 1 file(s) across roles (config); imports from no external internal modules and provides interfaces to auth, database, payments, src."
+}

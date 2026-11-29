@@ -1,0 +1,36 @@
+{
+  "file_path": "src/api/routes.ts",
+  "language": "TypeScript",
+  "lines_of_code": 15,
+  "module_id": "api",
+  "subsystem_id": "api-layer",
+  "role": "router",
+  "is_entry_point": false,
+  "entry_point_reason": null,
+  "exports": [
+    "registerApiRoutes"
+  ],
+  "symbols": [
+    {
+      "name": "registerApiRoutes",
+      "kind": "function",
+      "is_exported": true,
+      "start_line": 8,
+      "end_line": 15,
+      "docstring": ""
+    }
+  ],
+  "internal_dependencies": [
+    "src/api/auth.controller.ts",
+    "src/api/order.controller.ts",
+    "src/auth/auth.middleware.ts"
+  ],
+  "external_packages": [],
+  "dependents": [
+    "src/main.ts"
+  ],
+  "in_degree": 1,
+  "out_degree": 3,
+  "risk_level": "LOW",
+  "summary": "routes.ts (router in 'api'): Top-level API route registry wiring authentication and order checkout controllers."
+}

@@ -1,0 +1,240 @@
+{
+  "run_id": "bench_1795936688",
+  "executed_at": "2026-11-29T07:18:08.361197+00:00",
+  "analysis_id": "tracekit-reference-architecture_9f8e7d6",
+  "repository_name": "nexus-commerce-core",
+  "summary_cards": {
+    "parser_f1_pct": 100.0,
+    "retrieval_recall_at_5_pct": 90.0,
+    "retrieval_mrr": 1.0,
+    "answer_correctness_pct": 100.0,
+    "citation_precision_pct": 100.0,
+    "impact_accuracy_pct": 100.0,
+    "understanding_score_pct": 100.0,
+    "avg_retrieval_latency_ms": 8.11
+  },
+  "benchmarks": {
+    "parser_accuracy": {
+      "overall": {
+        "tp": 35,
+        "fp": 0,
+        "fn": 0,
+        "precision_pct": 100.0,
+        "recall_pct": 100.0,
+        "f1_pct": 100.0
+      },
+      "file_discovery_coverage_pct": 100.0,
+      "per_language": {
+        "TypeScript": {
+          "tp": 34,
+          "fp": 0,
+          "fn": 0,
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "f1_pct": 100.0
+        },
+        "Python": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "f1_pct": 100.0
+        }
+      },
+      "targets": {
+        "precision_pct": 95.0,
+        "recall_pct": 90.0,
+        "f1_pct": 92.0,
+        "coverage_pct": 98.0
+      },
+      "passed": true
+    },
+    "retrieval_quality": {
+      "query_count": 10,
+      "recall_at_5_pct": 90.0,
+      "precision_at_5_pct": 67.5,
+      "mrr": 1.0,
+      "ndcg_at_5": 0.923,
+      "targets": {
+        "recall_at_5_pct": 85.0,
+        "mrr": 0.75,
+        "ndcg_at_5": 0.8
+      },
+      "sample_queries": [
+        {
+          "question": "Where is authentication credential login and JWT session token validation handled?",
+          "expected_files": [
+            "src/auth/auth.middleware.ts",
+            "src/auth/auth.service.ts",
+            "src/auth/jwt.utils.ts"
+          ],
+          "retrieved_top_files": [
+            "src/auth/auth.service.ts",
+            "src/auth/jwt.utils.ts"
+          ],
+          "recall_at_5": 66.7,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "Where is the PostgreSQL database connection pool initialized and transactional query executed?",
+          "expected_files": [
+            "src/database/database.ts"
+          ],
+          "retrieved_top_files": [
+            "src/database/database.ts"
+          ],
+          "recall_at_5": 100.0,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "How are customer orders created, settled with the payment gateway, and confirmed?",
+          "expected_files": [
+            "src/orders/order.repository.ts",
+            "src/orders/order.service.ts",
+            "src/payments/payment.gateway.ts"
+          ],
+          "retrieved_top_files": [
+            "src/orders/order.service.ts",
+            "src/orders/order.repository.ts",
+            "src/payments/payment.gateway.ts"
+          ],
+          "recall_at_5": 100.0,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "Which middleware guards protected API routes with Bearer authorization tokens?",
+          "expected_files": [
+            "src/api/routes.ts",
+            "src/auth/auth.middleware.ts"
+          ],
+          "retrieved_top_files": [
+            "src/auth/auth.middleware.ts",
+            "src/api/routes.ts",
+            "src/api/auth.controller.ts"
+          ],
+          "recall_at_5": 100.0,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "Where are user account records queried by email and created in the database?",
+          "expected_files": [
+            "src/user/user.repository.ts",
+            "src/user/user.service.ts"
+          ],
+          "retrieved_top_files": [
+            "src/user/user.repository.ts",
+            "src/user/user.service.ts",
+            "src/database/schema.types.ts"
+          ],
+          "recall_at_5": 100.0,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "question": "Which module registers top-level API routes for login and order checkout?",
+          "expected_files": [
+            "src/api/auth.controller.ts",
+            "src/api/order.controller.ts",
+            "src/api/routes.ts"
+          ],
+          "retrieved_top_files": [
+            "src/api/routes.ts",
+            "src/api/order.controller.ts",
+            "src/main.ts"
+          ],
+          "recall_at_5": 66.7,
+          "reciprocal_rank": 1.0
+        }
+      ],
+      "passed": true
+    },
+    "answer_quality": {
+      "total_evaluated_queries": 12,
+      "correctness_pct": 100.0,
+      "citation_precision_pct": 100.0,
+      "groundedness_pct": 100.0,
+      "unsupported_claims_pct": 0.0,
+      "unanswerable_honesty_pct": 100.0,
+      "targets": {
+        "correctness_pct": 85.0,
+        "citation_precision_pct": 95.0,
+        "groundedness_pct": 90.0,
+        "unsupported_claims_max_pct": 5.0
+      },
+      "passed": true
+    },
+    "impact_accuracy": {
+      "precision_pct": 100.0,
+      "recall_pct": 100.0,
+      "false_positive_rate_pct": 0.0,
+      "false_negative_rate_pct": 0.0,
+      "test_cases": [
+        {
+          "target_file": "src/database/database.ts",
+          "predicted_affected_count": 13,
+          "gold_affected_count": 13,
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "impact_score": 88,
+          "risk_level": "CRITICAL"
+        },
+        {
+          "target_file": "src/auth/auth.service.ts",
+          "predicted_affected_count": 5,
+          "gold_affected_count": 5,
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "impact_score": 50,
+          "risk_level": "HIGH"
+        },
+        {
+          "target_file": "src/user/user.service.ts",
+          "predicted_affected_count": 6,
+          "gold_affected_count": 6,
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "impact_score": 60,
+          "risk_level": "HIGH"
+        },
+        {
+          "target_file": "src/config/env.config.ts",
+          "predicted_affected_count": 15,
+          "gold_affected_count": 15,
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "impact_score": 96,
+          "risk_level": "CRITICAL"
+        },
+        {
+          "target_file": "analytics/feature_extractor.py",
+          "predicted_affected_count": 1,
+          "gold_affected_count": 1,
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "impact_score": 10,
+          "risk_level": "LOW"
+        }
+      ],
+      "passed": true
+    },
+    "whole_codebase_understanding": {
+      "section_completeness_pct": 100.0,
+      "citation_validity_pct": 100.0,
+      "execution_flows_traced": 1,
+      "modules_documented": 11,
+      "composite_score_pct": 100.0,
+      "passed": true
+    },
+    "performance": {
+      "demo_repo_parse_and_graph_ms": 1.84,
+      "synthetic_120_files_parse_and_graph_ms": 3.24,
+      " synthetic_120_edges_verified": 119,
+      "avg_retrieval_latency_ms": 8.11,
+      "avg_generation_latency_ms": 0.02,
+      "total_suite_duration_ms": 208.67,
+      "failure_rate_pct": 0.0,
+      "passed": true
+    }
+  },
+  "all_passed": true
+}

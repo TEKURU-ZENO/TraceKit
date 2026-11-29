@@ -1,0 +1,19 @@
+{
+  "file_path": "README.md",
+  "language": "Markdown",
+  "lines_of_code": 3,
+  "module_id": "root",
+  "subsystem_id": "core-domain",
+  "role": "documentation",
+  "is_entry_point": false,
+  "entry_point_reason": null,
+  "exports": [],
+  "symbols": [],
+  "internal_dependencies": [],
+  "external_packages": [],
+  "dependents": [],
+  "in_degree": 0,
+  "out_degree": 0,
+  "risk_level": "LOW",
+  "summary": "README.md serves as a documentation in the 'root' module, connecting to 0 internal file(s)."
+}

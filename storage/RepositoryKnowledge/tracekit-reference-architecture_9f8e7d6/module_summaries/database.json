@@ -1,0 +1,35 @@
+{
+  "module_id": "database",
+  "name": "Database Module",
+  "subsystem_id": "data-persistence",
+  "path_prefix": "src/database",
+  "file_count": 2,
+  "important_files": [
+    "src/database/database.ts",
+    "src/database/schema.types.ts"
+  ],
+  "exported_symbols": [
+    "QueryResult",
+    "executeQuery",
+    "initializeDatabasePool",
+    "runInTransaction",
+    "OrderRecord",
+    "UserRecord"
+  ],
+  "roles_present": [
+    "repository"
+  ],
+  "depends_on": [
+    "config"
+  ],
+  "depended_on_by": [
+    "auth",
+    "notifications",
+    "orders",
+    "payments",
+    "src",
+    "user"
+  ],
+  "responsibility": "Database Module encapsulates 2 source file(s) (src/database/database.ts, src/database/schema.types.ts). It exposes QueryResult, executeQuery, initializeDatabasePool, runInTransaction, OrderRecord, UserRecord, depends on config, and serves auth, notifications, orders, payments, src, user.",
+  "internal_relationships": "Coordinates 2 file(s) across roles (repository); imports from config and provides interfaces to auth, notifications, orders, payments, src, user."
+}

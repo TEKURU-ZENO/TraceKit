@@ -1,0 +1,35 @@
+{
+  "file_path": "src/api/auth.controller.ts",
+  "language": "TypeScript",
+  "lines_of_code": 15,
+  "module_id": "api",
+  "subsystem_id": "api-layer",
+  "role": "controller",
+  "is_entry_point": false,
+  "entry_point_reason": null,
+  "exports": [
+    "AuthController"
+  ],
+  "symbols": [
+    {
+      "name": "AuthController",
+      "kind": "class",
+      "is_exported": true,
+      "start_line": 7,
+      "end_line": 15,
+      "docstring": ""
+    }
+  ],
+  "internal_dependencies": [
+    "src/auth/auth.service.ts",
+    "src/user/user.service.ts"
+  ],
+  "external_packages": [],
+  "dependents": [
+    "src/api/routes.ts"
+  ],
+  "in_degree": 1,
+  "out_degree": 2,
+  "risk_level": "LOW",
+  "summary": "auth.controller.ts (controller in 'api'): HTTP controller handling user login, registration, and session token verification endpoints."
+}

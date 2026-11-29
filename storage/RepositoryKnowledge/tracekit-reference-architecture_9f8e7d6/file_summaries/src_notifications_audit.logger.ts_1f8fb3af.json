@@ -1,0 +1,38 @@
+{
+  "file_path": "src/notifications/audit.logger.ts",
+  "language": "TypeScript",
+  "lines_of_code": 14,
+  "module_id": "notifications",
+  "subsystem_id": "core-domain",
+  "role": "module",
+  "is_entry_point": false,
+  "entry_point_reason": null,
+  "exports": [
+    "AuditLogger"
+  ],
+  "symbols": [
+    {
+      "name": "AuditLogger",
+      "kind": "class",
+      "is_exported": true,
+      "start_line": 6,
+      "end_line": 14,
+      "docstring": ""
+    }
+  ],
+  "internal_dependencies": [
+    "src/database/database.ts"
+  ],
+  "external_packages": [],
+  "dependents": [
+    "src/auth/auth.service.ts",
+    "src/main.ts",
+    "src/notifications/notification.dispatcher.ts",
+    "src/payments/payment.gateway.ts",
+    "src/user/user.service.ts"
+  ],
+  "in_degree": 5,
+  "out_degree": 1,
+  "risk_level": "HIGH",
+  "summary": "audit.logger.ts (module in 'notifications'): Structured security and operational audit trail writer persisted to database and stdout."
+}

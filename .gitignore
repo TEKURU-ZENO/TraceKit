@@ -1,0 +1,16 @@
+node_modules/
+.turbo/
+.next/
+dist/
+build/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.env
+.env.*
+!.env.example
+storage/temp_clones/
+storage/_pytest_tmp/
+storage/_dbg/

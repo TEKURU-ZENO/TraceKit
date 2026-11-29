@@ -1,0 +1,31 @@
+{
+  "module_id": "api",
+  "name": "Api Module",
+  "subsystem_id": "api-layer",
+  "path_prefix": "src/api",
+  "file_count": 3,
+  "important_files": [
+    "src/api/auth.controller.ts",
+    "src/api/order.controller.ts",
+    "src/api/routes.ts"
+  ],
+  "exported_symbols": [
+    "AuthController",
+    "OrderController",
+    "registerApiRoutes"
+  ],
+  "roles_present": [
+    "controller",
+    "router"
+  ],
+  "depends_on": [
+    "auth",
+    "orders",
+    "user"
+  ],
+  "depended_on_by": [
+    "src"
+  ],
+  "responsibility": "Api Module encapsulates 3 source file(s) (src/api/auth.controller.ts, src/api/order.controller.ts, src/api/routes.ts). It exposes AuthController, OrderController, registerApiRoutes, depends on auth, orders, user, and serves src.",
+  "internal_relationships": "Coordinates 3 file(s) across roles (controller, router); imports from auth, orders, user and provides interfaces to src."
+}

@@ -1,0 +1,26 @@
+{
+  "module_id": "payments",
+  "name": "Payments Module",
+  "subsystem_id": "core-domain",
+  "path_prefix": "src/payments",
+  "file_count": 1,
+  "important_files": [
+    "src/payments/payment.gateway.ts"
+  ],
+  "exported_symbols": [
+    "PaymentGateway"
+  ],
+  "roles_present": [
+    "service"
+  ],
+  "depends_on": [
+    "config",
+    "database",
+    "notifications"
+  ],
+  "depended_on_by": [
+    "orders"
+  ],
+  "responsibility": "Payments Module encapsulates 1 source file(s) (src/payments/payment.gateway.ts). It exposes PaymentGateway, depends on config, database, notifications, and serves orders.",
+  "internal_relationships": "Coordinates 1 file(s) across roles (service); imports from config, database, notifications and provides interfaces to orders."
+}

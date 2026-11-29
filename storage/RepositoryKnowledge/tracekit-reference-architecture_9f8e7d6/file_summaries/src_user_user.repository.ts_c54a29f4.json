@@ -1,0 +1,36 @@
+{
+  "file_path": "src/user/user.repository.ts",
+  "language": "TypeScript",
+  "lines_of_code": 22,
+  "module_id": "user",
+  "subsystem_id": "core-domain",
+  "role": "repository",
+  "is_entry_point": false,
+  "entry_point_reason": null,
+  "exports": [
+    "UserRepository"
+  ],
+  "symbols": [
+    {
+      "name": "UserRepository",
+      "kind": "class",
+      "is_exported": true,
+      "start_line": 7,
+      "end_line": 22,
+      "docstring": ""
+    }
+  ],
+  "internal_dependencies": [
+    "src/database/database.ts",
+    "src/database/schema.types.ts"
+  ],
+  "external_packages": [],
+  "dependents": [
+    "src/auth/auth.service.ts",
+    "src/user/user.service.ts"
+  ],
+  "in_degree": 2,
+  "out_degree": 2,
+  "risk_level": "HIGH",
+  "summary": "user.repository.ts (repository in 'user'): Data access repository for querying, creating, and updating user account records."
+}

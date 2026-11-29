@@ -1,0 +1,25 @@
+{
+  "module_id": "src",
+  "name": "Src Module",
+  "subsystem_id": "core-domain",
+  "path_prefix": "src/src",
+  "file_count": 1,
+  "important_files": [
+    "src/main.ts"
+  ],
+  "exported_symbols": [
+    "bootstrapApplication"
+  ],
+  "roles_present": [
+    "entry_point"
+  ],
+  "depends_on": [
+    "api",
+    "config",
+    "database",
+    "notifications"
+  ],
+  "depended_on_by": [],
+  "responsibility": "Src Module encapsulates 1 source file(s) (src/main.ts). It exposes bootstrapApplication, depends on api, config, database, notifications, and serves top-level application entry points.",
+  "internal_relationships": "Coordinates 1 file(s) across roles (entry_point); imports from api, config, database, notifications and provides interfaces to application entry points."
+}

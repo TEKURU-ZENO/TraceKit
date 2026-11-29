@@ -1,0 +1,66 @@
+{
+  "file_path": "src/database/database.ts",
+  "language": "TypeScript",
+  "lines_of_code": 22,
+  "module_id": "database",
+  "subsystem_id": "data-persistence",
+  "role": "repository",
+  "is_entry_point": false,
+  "entry_point_reason": null,
+  "exports": [
+    "QueryResult",
+    "executeQuery",
+    "initializeDatabasePool",
+    "runInTransaction"
+  ],
+  "symbols": [
+    {
+      "name": "QueryResult",
+      "kind": "interface",
+      "is_exported": true,
+      "start_line": 6,
+      "end_line": 22,
+      "docstring": ""
+    },
+    {
+      "name": "initializeDatabasePool",
+      "kind": "function",
+      "is_exported": true,
+      "start_line": 11,
+      "end_line": 22,
+      "docstring": ""
+    },
+    {
+      "name": "executeQuery",
+      "kind": "function",
+      "is_exported": true,
+      "start_line": 16,
+      "end_line": 22,
+      "docstring": ""
+    },
+    {
+      "name": "runInTransaction",
+      "kind": "function",
+      "is_exported": true,
+      "start_line": 20,
+      "end_line": 22,
+      "docstring": ""
+    }
+  ],
+  "internal_dependencies": [
+    "src/config/env.config.ts"
+  ],
+  "external_packages": [],
+  "dependents": [
+    "src/auth/auth.service.ts",
+    "src/main.ts",
+    "src/notifications/audit.logger.ts",
+    "src/orders/order.repository.ts",
+    "src/payments/payment.gateway.ts",
+    "src/user/user.repository.ts"
+  ],
+  "in_degree": 6,
+  "out_degree": 1,
+  "risk_level": "CRITICAL",
+  "summary": "database.ts (repository in 'database'): Primary PostgreSQL connection pool, transactional query runner, and retry handler."
+}

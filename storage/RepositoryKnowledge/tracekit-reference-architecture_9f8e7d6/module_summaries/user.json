@@ -1,0 +1,30 @@
+{
+  "module_id": "user",
+  "name": "User Module",
+  "subsystem_id": "core-domain",
+  "path_prefix": "src/user",
+  "file_count": 2,
+  "important_files": [
+    "src/user/user.repository.ts",
+    "src/user/user.service.ts"
+  ],
+  "exported_symbols": [
+    "UserRepository",
+    "UserService"
+  ],
+  "roles_present": [
+    "repository",
+    "service"
+  ],
+  "depends_on": [
+    "database",
+    "notifications"
+  ],
+  "depended_on_by": [
+    "api",
+    "auth",
+    "orders"
+  ],
+  "responsibility": "User Module encapsulates 2 source file(s) (src/user/user.repository.ts, src/user/user.service.ts). It exposes UserRepository, UserService, depends on database, notifications, and serves api, auth, orders.",
+  "internal_relationships": "Coordinates 2 file(s) across roles (repository, service); imports from database, notifications and provides interfaces to api, auth, orders."
+}

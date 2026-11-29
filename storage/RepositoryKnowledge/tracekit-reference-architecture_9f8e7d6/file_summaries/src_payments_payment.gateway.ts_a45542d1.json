@@ -1,0 +1,36 @@
+{
+  "file_path": "src/payments/payment.gateway.ts",
+  "language": "TypeScript",
+  "lines_of_code": 18,
+  "module_id": "payments",
+  "subsystem_id": "core-domain",
+  "role": "service",
+  "is_entry_point": false,
+  "entry_point_reason": null,
+  "exports": [
+    "PaymentGateway"
+  ],
+  "symbols": [
+    {
+      "name": "PaymentGateway",
+      "kind": "class",
+      "is_exported": true,
+      "start_line": 8,
+      "end_line": 18,
+      "docstring": ""
+    }
+  ],
+  "internal_dependencies": [
+    "src/config/env.config.ts",
+    "src/database/database.ts",
+    "src/notifications/audit.logger.ts"
+  ],
+  "external_packages": [],
+  "dependents": [
+    "src/orders/order.service.ts"
+  ],
+  "in_degree": 1,
+  "out_degree": 3,
+  "risk_level": "MEDIUM",
+  "summary": "payment.gateway.ts (service in 'payments'): External payment processor integration handling charge capture, idempotency keys, and refunds."
+}

@@ -1,0 +1,38 @@
+{
+  "file_path": "src/auth/auth.service.ts",
+  "language": "TypeScript",
+  "lines_of_code": 27,
+  "module_id": "auth",
+  "subsystem_id": "security-auth",
+  "role": "service",
+  "is_entry_point": false,
+  "entry_point_reason": null,
+  "exports": [
+    "AuthService"
+  ],
+  "symbols": [
+    {
+      "name": "AuthService",
+      "kind": "class",
+      "is_exported": true,
+      "start_line": 9,
+      "end_line": 27,
+      "docstring": ""
+    }
+  ],
+  "internal_dependencies": [
+    "src/user/user.repository.ts",
+    "src/database/database.ts",
+    "src/auth/jwt.utils.ts",
+    "src/notifications/audit.logger.ts"
+  ],
+  "external_packages": [],
+  "dependents": [
+    "src/api/auth.controller.ts",
+    "src/auth/auth.middleware.ts"
+  ],
+  "in_degree": 2,
+  "out_degree": 4,
+  "risk_level": "MEDIUM",
+  "summary": "auth.service.ts (service in 'auth'): Core authentication service handling credential verification, JWT session issuance, and token revocation."
+}

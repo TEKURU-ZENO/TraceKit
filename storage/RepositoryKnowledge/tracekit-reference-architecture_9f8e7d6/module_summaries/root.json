@@ -1,0 +1,18 @@
+{
+  "module_id": "root",
+  "name": "Root Module",
+  "subsystem_id": "core-domain",
+  "path_prefix": "/",
+  "file_count": 1,
+  "important_files": [
+    "README.md"
+  ],
+  "exported_symbols": [],
+  "roles_present": [
+    "documentation"
+  ],
+  "depends_on": [],
+  "depended_on_by": [],
+  "responsibility": "Root Module encapsulates 1 source file(s) (README.md). It exposes internal domain logic, depends on no internal modules, and serves top-level application entry points.",
+  "internal_relationships": "Coordinates 1 file(s) across roles (documentation); imports from no external internal modules and provides interfaces to application entry points."
+}

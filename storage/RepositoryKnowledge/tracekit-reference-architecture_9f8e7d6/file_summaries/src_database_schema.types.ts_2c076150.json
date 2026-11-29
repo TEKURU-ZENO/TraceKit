@@ -1,0 +1,42 @@
+{
+  "file_path": "src/database/schema.types.ts",
+  "language": "TypeScript",
+  "lines_of_code": 18,
+  "module_id": "database",
+  "subsystem_id": "data-persistence",
+  "role": "repository",
+  "is_entry_point": false,
+  "entry_point_reason": null,
+  "exports": [
+    "OrderRecord",
+    "UserRecord"
+  ],
+  "symbols": [
+    {
+      "name": "UserRecord",
+      "kind": "interface",
+      "is_exported": true,
+      "start_line": 4,
+      "end_line": 18,
+      "docstring": ""
+    },
+    {
+      "name": "OrderRecord",
+      "kind": "interface",
+      "is_exported": true,
+      "start_line": 12,
+      "end_line": 18,
+      "docstring": ""
+    }
+  ],
+  "internal_dependencies": [],
+  "external_packages": [],
+  "dependents": [
+    "src/orders/order.repository.ts",
+    "src/user/user.repository.ts"
+  ],
+  "in_degree": 2,
+  "out_degree": 0,
+  "risk_level": "HIGH",
+  "summary": "schema.types.ts (repository in 'database'): Core relational database entity schemas for Users, Sessions, Orders, and Payments."
+}

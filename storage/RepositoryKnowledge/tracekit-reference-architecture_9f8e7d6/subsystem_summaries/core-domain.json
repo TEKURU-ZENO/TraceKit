@@ -1,0 +1,23 @@
+{
+  "subsystem_id": "core-domain",
+  "name": "Core Domain & Business Logic Subsystem",
+  "modules": [
+    "analytics",
+    "notifications",
+    "orders",
+    "payments",
+    "root",
+    "src",
+    "user"
+  ],
+  "file_count": 11,
+  "key_files": [
+    "analytics/feature_extractor.py",
+    "analytics/risk_scorer.py",
+    "src/notifications/audit.logger.ts",
+    "src/notifications/notification.dispatcher.ts",
+    "src/orders/order.repository.ts",
+    "src/orders/order.service.ts"
+  ],
+  "summary": "Core Domain & Business Logic Subsystem aggregates 7 module(s) (analytics, notifications, orders, payments, root, src, user) comprising 11 source file(s)."
+}

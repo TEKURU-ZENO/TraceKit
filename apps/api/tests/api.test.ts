@@ -1,0 +1,146 @@
+import { describe, it, expect } from "vitest";
+import { createApiApp } from "../src/index.js";
+import { PLATFORM_CONFIG } from "@tracekit/config";
+
+const app = createApiApp();
+const DEMO_ID = PLATFORM_CONFIG.defaultDemoAnalysisId;
+
+async function invokeExpress(
+  method: "GET" | "POST",
+  urlPath: string,
+  body?: unknown
+): Promise<{ status: number; body: Record<string, any> }> {
+  const parsedUrl = new URL(urlPath, "http://localhost");
+  return await new Promise((resolve, reject) => {
+    let statusCode = 200;
+    const headers: Record<string, string> = {};
+
+    const req = {
+      method,
+      url: parsedUrl.pathname + parsedUrl.search,
+      originalUrl: parsedUrl.pathname + parsedUrl.search,
+      path: parsedUrl.pathname,
+      query: Object.fromEntries(parsedUrl.searchParams.entries()),
+      headers: { "content-type": "application/json" },
+      body: body ?? {},
+      get(name: string) {
+        return name.toLowerCase() === "content-type"
+          ? "application/json"
+          : undefined;
+      },
+    };
+
+    const res = {
+      statusCode: 200,
+      setHeader(k: string, v: string) {
+        headers[k] = String(v);
+        return this;
+      },
+      getHeader(k: string) {
+        return headers[k];
+      },
+      removeHeader(k: string) {
+        delete headers[k];
+      },
+      status(code: number) {
+        statusCode = code;
+        this.statusCode = code;
+        return this;
+      },
+      json(payload: Record<string, any>) {
+        resolve({ status: statusCode, body: payload });
+        return this;
+      },
+      send(payload: any) {
+        resolve({
+          status: statusCode,
+          body: typeof payload === "object" ? payload : { data: payload },
+        });
+        return this;
+      },
+      end() {
+        resolve({ status: statusCode, body: {} });
+        return this;
+      },
+    };
+
+    (app as unknown as (req: unknown, res: unknown, next: (err?: unknown) => void) => void)(
+      req,
+      res,
+      (err?: unknown) => {
+        if (err) reject(err);
+        else resolve({ status: 404, body: { error: "Not Found" } });
+      }
+    );
+  });
+}
+
+describe("Tracekit Express API Gateway Integration Tests", () => {
+  it("returns gateway health status", async () => {
+    const res = await invokeExpress("GET", "/api/health");
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe("ok");
+  });
+
+  it("lists analyzed repositories including preloaded Demo Mode", async () => {
+    const res = await invokeExpress("GET", "/api/repo/list");
+    expect(res.status).toBe(200);
+    expect(res.body.active_demo_id).toBe(DEMO_ID);
+    expect(Array.isArray(res.body.repositories)).toBe(true);
+    expect(res.body.repositories.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("rejects malicious or non-GitHub URLs on POST /api/repo/analyze", async () => {
+    const res = await invokeExpress("POST", "/api/repo/analyze", {
+      source_type: "github",
+      url: "file:///etc/passwd",
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain("GitHub HTTPS URL");
+  });
+
+  it("returns the 6-part Whole-Codebase Understanding dossier on GET /api/repo/:id/understand", async () => {
+    const res = await invokeExpress("GET", `/api/repo/${DEMO_ID}/understand`);
+    expect(res.status).toBe(200);
+    const sections = res.body.architecture_summary?.sections;
+    expect(sections).toBeDefined();
+    expect(sections.project_overview).toBeDefined();
+    expect(sections.architecture_overview).toBeDefined();
+    expect(sections.how_it_works).toBeDefined();
+    expect(Array.isArray(sections.module_breakdown)).toBe(true);
+    expect(sections.developer_onboarding).toBeDefined();
+    expect(sections.technical_assessment).toBeDefined();
+  });
+
+  it("executes direct and transitive Change-Impact Analysis on POST /api/repo/:id/impact", async () => {
+    const res = await invokeExpress("POST", `/api/repo/${DEMO_ID}/impact`, {
+      target_id: "src/auth/auth.service.ts",
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.target_id).toBe("src/auth/auth.service.ts");
+    const directFiles = res.body.direct_dependents.map(
+      (d: { file_path: string }) => d.file_path
+    );
+    expect(directFiles).toContain("src/auth/auth.middleware.ts");
+    expect(directFiles).toContain("src/api/auth.controller.ts");
+    expect(res.body.impact_score).toBeGreaterThan(0);
+  });
+
+  it("returns grounded citations and graph node highlights on POST /api/repo/:id/chat", async () => {
+    const res = await invokeExpress("POST", `/api/repo/${DEMO_ID}/chat`, {
+      question:
+        "If I modify the authentication service, what should I inspect before merging?",
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.citations.length).toBeGreaterThan(0);
+    expect(res.body.confirmed_facts.length).toBeGreaterThan(0);
+    expect(res.body.highlight_node_ids).toContain("src/auth/auth.service.ts");
+  });
+
+  it("loads measured benchmark evaluation results on GET /api/benchmarks/latest", async () => {
+    const res = await invokeExpress("GET", "/api/benchmarks/latest");
+    expect(res.status).toBe(200);
+    expect(res.body.all_passed).toBe(true);
+    expect(res.body.summary_cards.parser_f1_pct).toBeGreaterThanOrEqual(95);
+  });
+});

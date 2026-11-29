@@ -1,0 +1,52 @@
+{
+  "file_path": "src/auth/jwt.utils.ts",
+  "language": "TypeScript",
+  "lines_of_code": 26,
+  "module_id": "auth",
+  "subsystem_id": "security-auth",
+  "role": "utility",
+  "is_entry_point": false,
+  "entry_point_reason": null,
+  "exports": [
+    "SessionTokenClaims",
+    "signJwtToken",
+    "verifyJwtToken"
+  ],
+  "symbols": [
+    {
+      "name": "SessionTokenClaims",
+      "kind": "interface",
+      "is_exported": true,
+      "start_line": 6,
+      "end_line": 24,
+      "docstring": ""
+    },
+    {
+      "name": "signJwtToken",
+      "kind": "function",
+      "is_exported": true,
+      "start_line": 13,
+      "end_line": 26,
+      "docstring": ""
+    },
+    {
+      "name": "verifyJwtToken",
+      "kind": "function",
+      "is_exported": true,
+      "start_line": 18,
+      "end_line": 26,
+      "docstring": ""
+    }
+  ],
+  "internal_dependencies": [
+    "src/config/env.config.ts"
+  ],
+  "external_packages": [],
+  "dependents": [
+    "src/auth/auth.service.ts"
+  ],
+  "in_degree": 1,
+  "out_degree": 1,
+  "risk_level": "MEDIUM",
+  "summary": "jwt.utils.ts (utility in 'auth'): Cryptographic token signing, verification, and claims decoding helpers."
+}

@@ -1,0 +1,13 @@
+{
+  "subsystem_id": "data-persistence",
+  "name": "Data Access & Persistence Subsystem",
+  "modules": [
+    "database"
+  ],
+  "file_count": 2,
+  "key_files": [
+    "src/database/database.ts",
+    "src/database/schema.types.ts"
+  ],
+  "summary": "Data Access & Persistence Subsystem aggregates 1 module(s) (database) comprising 2 source file(s)."
+}

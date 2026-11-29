@@ -1,0 +1,30 @@
+{
+  "module_id": "notifications",
+  "name": "Notifications Module",
+  "subsystem_id": "core-domain",
+  "path_prefix": "src/notifications",
+  "file_count": 2,
+  "important_files": [
+    "src/notifications/audit.logger.ts",
+    "src/notifications/notification.dispatcher.ts"
+  ],
+  "exported_symbols": [
+    "AuditLogger",
+    "NotificationDispatcher"
+  ],
+  "roles_present": [
+    "module"
+  ],
+  "depends_on": [
+    "database"
+  ],
+  "depended_on_by": [
+    "auth",
+    "orders",
+    "payments",
+    "src",
+    "user"
+  ],
+  "responsibility": "Notifications Module encapsulates 2 source file(s) (src/notifications/audit.logger.ts, src/notifications/notification.dispatcher.ts). It exposes AuditLogger, NotificationDispatcher, depends on database, and serves auth, orders, payments, src, user.",
+  "internal_relationships": "Coordinates 2 file(s) across roles (module); imports from database and provides interfaces to auth, orders, payments, src, user."
+}

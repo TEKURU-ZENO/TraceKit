@@ -1,0 +1,12 @@
+{
+  "subsystem_id": "shared-infrastructure",
+  "name": "Shared Configuration & Utilities Subsystem",
+  "modules": [
+    "config"
+  ],
+  "file_count": 1,
+  "key_files": [
+    "src/config/env.config.ts"
+  ],
+  "summary": "Shared Configuration & Utilities Subsystem aggregates 1 module(s) (config) comprising 1 source file(s)."
+}

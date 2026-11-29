@@ -1,0 +1,32 @@
+{
+  "file_path": "analytics/feature_extractor.py",
+  "language": "Python",
+  "lines_of_code": 11,
+  "module_id": "analytics",
+  "subsystem_id": "core-domain",
+  "role": "module",
+  "is_entry_point": false,
+  "entry_point_reason": null,
+  "exports": [
+    "extract_order_velocity_features"
+  ],
+  "symbols": [
+    {
+      "name": "extract_order_velocity_features",
+      "kind": "function",
+      "is_exported": true,
+      "start_line": 4,
+      "end_line": 11,
+      "docstring": "Computes normalized velocity weight for a user transaction."
+    }
+  ],
+  "internal_dependencies": [],
+  "external_packages": [],
+  "dependents": [
+    "analytics/risk_scorer.py"
+  ],
+  "in_degree": 1,
+  "out_degree": 0,
+  "risk_level": "LOW",
+  "summary": "feature_extractor.py (module in 'analytics'): Feature engineering helper for order velocity and account age signals."
+}

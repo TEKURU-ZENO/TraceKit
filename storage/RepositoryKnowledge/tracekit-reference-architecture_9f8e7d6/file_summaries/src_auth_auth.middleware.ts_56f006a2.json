@@ -1,0 +1,36 @@
+{
+  "file_path": "src/auth/auth.middleware.ts",
+  "language": "TypeScript",
+  "lines_of_code": 15,
+  "module_id": "auth",
+  "subsystem_id": "security-auth",
+  "role": "middleware",
+  "is_entry_point": false,
+  "entry_point_reason": null,
+  "exports": [
+    "requireAuthenticatedUser"
+  ],
+  "symbols": [
+    {
+      "name": "requireAuthenticatedUser",
+      "kind": "function",
+      "is_exported": true,
+      "start_line": 7,
+      "end_line": 15,
+      "docstring": ""
+    }
+  ],
+  "internal_dependencies": [
+    "src/auth/auth.service.ts",
+    "src/user/user.service.ts"
+  ],
+  "external_packages": [],
+  "dependents": [
+    "src/api/order.controller.ts",
+    "src/api/routes.ts"
+  ],
+  "in_degree": 2,
+  "out_degree": 2,
+  "risk_level": "MEDIUM",
+  "summary": "auth.middleware.ts (middleware in 'auth'): Express authentication guard middleware validating Bearer tokens and RBAC permissions on protected routes."
+}

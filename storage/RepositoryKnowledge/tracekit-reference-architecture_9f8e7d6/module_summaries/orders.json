@@ -1,0 +1,30 @@
+{
+  "module_id": "orders",
+  "name": "Orders Module",
+  "subsystem_id": "core-domain",
+  "path_prefix": "src/orders",
+  "file_count": 2,
+  "important_files": [
+    "src/orders/order.repository.ts",
+    "src/orders/order.service.ts"
+  ],
+  "exported_symbols": [
+    "OrderRepository",
+    "OrderService"
+  ],
+  "roles_present": [
+    "repository",
+    "service"
+  ],
+  "depends_on": [
+    "database",
+    "notifications",
+    "payments",
+    "user"
+  ],
+  "depended_on_by": [
+    "api"
+  ],
+  "responsibility": "Orders Module encapsulates 2 source file(s) (src/orders/order.repository.ts, src/orders/order.service.ts). It exposes OrderRepository, OrderService, depends on database, notifications, payments, user, and serves api.",
+  "internal_relationships": "Coordinates 2 file(s) across roles (repository, service); imports from database, notifications, payments, user and provides interfaces to api."
+}

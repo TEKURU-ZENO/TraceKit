@@ -1,0 +1,1058 @@
+{
+  "analysis_id": "tracekit-reference-architecture_9f8e7d6",
+  "nodes": [
+    {
+      "id": "README.md",
+      "label": "README.md",
+      "file_path": "README.md",
+      "language": "Markdown",
+      "module_id": "root",
+      "subsystem_id": "core-domain",
+      "role": "documentation",
+      "is_entry_point": false,
+      "entry_point_reason": null,
+      "lines_of_code": 3,
+      "exports": [],
+      "imports_raw": [],
+      "in_degree": 0,
+      "out_degree": 0,
+      "transitive_dependents_count": 0,
+      "centrality_score": 0.0,
+      "risk_level": "LOW",
+      "summary_short": "README.md serves as a documentation in the 'root' module, connecting to 0 internal file(s)."
+    },
+    {
+      "id": "analytics/feature_extractor.py",
+      "label": "feature_extractor.py",
+      "file_path": "analytics/feature_extractor.py",
+      "language": "Python",
+      "module_id": "analytics",
+      "subsystem_id": "core-domain",
+      "role": "module",
+      "is_entry_point": false,
+      "entry_point_reason": null,
+      "lines_of_code": 11,
+      "exports": [
+        "extract_order_velocity_features"
+      ],
+      "imports_raw": [],
+      "in_degree": 1,
+      "out_degree": 0,
+      "transitive_dependents_count": 1,
+      "centrality_score": 0.088,
+      "risk_level": "LOW",
+      "summary_short": "feature_extractor.py (module in 'analytics'): Feature engineering helper for order velocity and account age signals."
+    },
+    {
+      "id": "analytics/risk_scorer.py",
+      "label": "risk_scorer.py",
+      "file_path": "analytics/risk_scorer.py",
+      "language": "Python",
+      "module_id": "analytics",
+      "subsystem_id": "core-domain",
+      "role": "module",
+      "is_entry_point": false,
+      "entry_point_reason": null,
+      "lines_of_code": 15,
+      "exports": [
+        "FraudRiskScorer"
+      ],
+      "imports_raw": [
+        ".feature_extractor"
+      ],
+      "in_degree": 0,
+      "out_degree": 1,
+      "transitive_dependents_count": 0,
+      "centrality_score": 0.018,
+      "risk_level": "LOW",
+      "summary_short": "risk_scorer.py (module in 'analytics'): Python risk-scoring worker computing fraud probabilities for high-value orders."
+    },
+    {
+      "id": "src/api/auth.controller.ts",
+      "label": "auth.controller.ts",
+      "file_path": "src/api/auth.controller.ts",
+      "language": "TypeScript",
+      "module_id": "api",
+      "subsystem_id": "api-layer",
+      "role": "controller",
+      "is_entry_point": false,
+      "entry_point_reason": null,
+      "lines_of_code": 15,
+      "exports": [
+        "AuthController"
+      ],
+      "imports_raw": [
+        "../auth/auth.service",
+        "../user/user.service"
+      ],
+      "in_degree": 1,
+      "out_degree": 2,
+      "transitive_dependents_count": 2,
+      "centrality_score": 0.158,
+      "risk_level": "LOW",
+      "summary_short": "auth.controller.ts (controller in 'api'): HTTP controller handling user login, registration, and session token verification endpoints."
+    },
+    {
+      "id": "src/api/order.controller.ts",
+      "label": "order.controller.ts",
+      "file_path": "src/api/order.controller.ts",
+      "language": "TypeScript",
+      "module_id": "api",
+      "subsystem_id": "api-layer",
+      "role": "controller",
+      "is_entry_point": false,
+      "entry_point_reason": null,
+      "lines_of_code": 12,
+      "exports": [
+        "OrderController"
+      ],
+      "imports_raw": [
+        "../auth/auth.middleware",
+        "../orders/order.service"
+      ],
+      "in_degree": 1,
+      "out_degree": 2,
+      "transitive_dependents_count": 2,
+      "centrality_score": 0.158,
+      "risk_level": "LOW",
+      "summary_short": "order.controller.ts (controller in 'api'): HTTP controller guarding and dispatching customer order checkout requests."
+    },
+    {
+      "id": "src/api/routes.ts",
+      "label": "routes.ts",
+      "file_path": "src/api/routes.ts",
+      "language": "TypeScript",
+      "module_id": "api",
+      "subsystem_id": "api-layer",
+      "role": "router",
+      "is_entry_point": false,
+      "entry_point_reason": null,
+      "lines_of_code": 15,
+      "exports": [
+        "registerApiRoutes"
+      ],
+      "imports_raw": [
+        "./auth.controller",
+        "./order.controller",
+        "../auth/auth.middleware"
+      ],
+      "in_degree": 1,
+      "out_degree": 3,
+      "transitive_dependents_count": 1,
+      "centrality_score": 0.14,
+      "risk_level": "LOW",
+      "summary_short": "routes.ts (router in 'api'): Top-level API route registry wiring authentication and order checkout controllers."
+    },
+    {
+      "id": "src/auth/auth.middleware.ts",
+      "label": "auth.middleware.ts",
+      "file_path": "src/auth/auth.middleware.ts",
+      "language": "TypeScript",
+      "module_id": "auth",
+      "subsystem_id": "security-auth",
+      "role": "middleware",
+      "is_entry_point": false,
+      "entry_point_reason": null,
+      "lines_of_code": 15,
+      "exports": [
+        "requireAuthenticatedUser"
+      ],
+      "imports_raw": [
+        "./auth.service",
+        "../user/user.service"
+      ],
+      "in_degree": 2,
+      "out_degree": 2,
+      "transitive_dependents_count": 3,
+      "centrality_score": 0.246,
+      "risk_level": "MEDIUM",
+      "summary_short": "auth.middleware.ts (middleware in 'auth'): Express authentication guard middleware validating Bearer tokens and RBAC permissions on protected routes."
+    },
+    {
+      "id": "src/auth/auth.service.ts",
+      "label": "auth.service.ts",
+      "file_path": "src/auth/auth.service.ts",
+      "language": "TypeScript",
+      "module_id": "auth",
+      "subsystem_id": "security-auth",
+      "role": "service",
+      "is_entry_point": false,
+      "entry_point_reason": null,
+      "lines_of_code": 27,
+      "exports": [
+        "AuthService"
+      ],
+      "imports_raw": [
+        "../user/user.repository",
+        "../database/database",
+        "./jwt.utils",
+        "../notifications/audit.logger"
+      ],
+      "in_degree": 2,
+      "out_degree": 4,
+      "transitive_dependents_count": 5,
+      "centrality_score": 0.351,
+      "risk_level": "MEDIUM",
+      "summary_short": "auth.service.ts (service in 'auth'): Core authentication service handling credential verification, JWT session issuance, and token revocation."
+    },
+    {
+      "id": "src/auth/jwt.utils.ts",
+      "label": "jwt.utils.ts",
+      "file_path": "src/auth/jwt.utils.ts",
+      "language": "TypeScript",
+      "module_id": "auth",
+      "subsystem_id": "security-auth",
+      "role": "utility",
+      "is_entry_point": false,
+      "entry_point_reason": null,
+      "lines_of_code": 26,
+      "exports": [
+        "SessionTokenClaims",
+        "signJwtToken",
+        "verifyJwtToken"
+      ],
+      "imports_raw": [
+        "../config/env.config"
+      ],
+      "in_degree": 1,
+      "out_degree": 1,
+      "transitive_dependents_count": 6,
+      "centrality_score": 0.281,
+      "risk_level": "MEDIUM",
+      "summary_short": "jwt.utils.ts (utility in 'auth'): Cryptographic token signing, verification, and claims decoding helpers."
+    },
+    {
+      "id": "src/config/env.config.ts",
+      "label": "env.config.ts",
+      "file_path": "src/config/env.config.ts",
+      "language": "TypeScript",
+      "module_id": "config",
+      "subsystem_id": "shared-infrastructure",
+      "role": "config",
+      "is_entry_point": false,
+      "entry_point_reason": null,
+      "lines_of_code": 20,
+      "exports": [
+        "AppConfig",
+        "loadAppConfig"
+      ],
+      "imports_raw": [],
+      "in_degree": 4,
+      "out_degree": 0,
+      "transitive_dependents_count": 15,
+      "centrality_score": 0.737,
+      "risk_level": "CRITICAL",
+      "summary_short": "env.config.ts (config in 'config'): Centralized environment variable parser and runtime configuration validator."
+    },
+    {
+      "id": "src/database/database.ts",
+      "label": "database.ts",
+      "file_path": "src/database/database.ts",
+      "language": "TypeScript",
+      "module_id": "database",
+      "subsystem_id": "data-persistence",
+      "role": "repository",
+      "is_entry_point": false,
+      "entry_point_reason": null,
+      "lines_of_code": 22,
+      "exports": [
+        "QueryResult",
+        "executeQuery",
+        "initializeDatabasePool",
+        "runInTransaction"
+      ],
+      "imports_raw": [
+        "../config/env.config"
+      ],
+      "in_degree": 6,
+      "out_degree": 1,
+      "transitive_dependents_count": 13,
+      "centrality_score": 0.789,
+      "risk_level": "CRITICAL",
+      "summary_short": "database.ts (repository in 'database'): Primary PostgreSQL connection pool, transactional query runner, and retry handler."
+    },
+    {
+      "id": "src/database/schema.types.ts",
+      "label": "schema.types.ts",
+      "file_path": "src/database/schema.types.ts",
+      "language": "TypeScript",
+      "module_id": "database",
+      "subsystem_id": "data-persistence",
+      "role": "repository",
+      "is_entry_point": false,
+      "entry_point_reason": null,
+      "lines_of_code": 18,
+      "exports": [
+        "OrderRecord",
+        "UserRecord"
+      ],
+      "imports_raw": [],
+      "in_degree": 2,
+      "out_degree": 0,
+      "transitive_dependents_count": 10,
+      "centrality_score": 0.456,
+      "risk_level": "HIGH",
+      "summary_short": "schema.types.ts (repository in 'database'): Core relational database entity schemas for Users, Sessions, Orders, and Payments."
+    },
+    {
+      "id": "src/main.ts",
+      "label": "main.ts",
+      "file_path": "src/main.ts",
+      "language": "TypeScript",
+      "module_id": "src",
+      "subsystem_id": "core-domain",
+      "role": "entry_point",
+      "is_entry_point": true,
+      "entry_point_reason": "Contains server or runtime bootstrap invocation",
+      "lines_of_code": 17,
+      "exports": [
+        "bootstrapApplication"
+      ],
+      "imports_raw": [
+        "./config/env.config",
+        "./database/database",
+        "./api/routes",
+        "./notifications/audit.logger"
+      ],
+      "in_degree": 0,
+      "out_degree": 4,
+      "transitive_dependents_count": 0,
+      "centrality_score": 0.07,
+      "risk_level": "LOW",
+      "summary_short": "main.ts (entry point in 'src'): Application entry point and HTTP server bootstrap for Nexus Commerce Core."
+    },
+    {
+      "id": "src/notifications/audit.logger.ts",
+      "label": "audit.logger.ts",
+      "file_path": "src/notifications/audit.logger.ts",
+      "language": "TypeScript",
+      "module_id": "notifications",
+      "subsystem_id": "core-domain",
+      "role": "module",
+      "is_entry_point": false,
+      "entry_point_reason": null,
+      "lines_of_code": 14,
+      "exports": [
+        "AuditLogger"
+      ],
+      "imports_raw": [
+        "../database/database"
+      ],
+      "in_degree": 5,
+      "out_degree": 1,
+      "transitive_dependents_count": 10,
+      "centrality_score": 0.632,
+      "risk_level": "HIGH",
+      "summary_short": "audit.logger.ts (module in 'notifications'): Structured security and operational audit trail writer persisted to database and stdout."
+    },
+    {
+      "id": "src/notifications/notification.dispatcher.ts",
+      "label": "notification.dispatcher.ts",
+      "file_path": "src/notifications/notification.dispatcher.ts",
+      "language": "TypeScript",
+      "module_id": "notifications",
+      "subsystem_id": "core-domain",
+      "role": "module",
+      "is_entry_point": false,
+      "entry_point_reason": null,
+      "lines_of_code": 15,
+      "exports": [
+        "NotificationDispatcher"
+      ],
+      "imports_raw": [
+        "./audit.logger"
+      ],
+      "in_degree": 1,
+      "out_degree": 1,
+      "transitive_dependents_count": 4,
+      "centrality_score": 0.211,
+      "risk_level": "MEDIUM",
+      "summary_short": "notification.dispatcher.ts (module in 'notifications'): Customer notification dispatcher for transactional email and webhook events."
+    },
+    {
+      "id": "src/orders/order.repository.ts",
+      "label": "order.repository.ts",
+      "file_path": "src/orders/order.repository.ts",
+      "language": "TypeScript",
+      "module_id": "orders",
+      "subsystem_id": "core-domain",
+      "role": "repository",
+      "is_entry_point": false,
+      "entry_point_reason": null,
+      "lines_of_code": 27,
+      "exports": [
+        "OrderRepository"
+      ],
+      "imports_raw": [
+        "../database/database",
+        "../database/schema.types"
+      ],
+      "in_degree": 1,
+      "out_degree": 2,
+      "transitive_dependents_count": 4,
+      "centrality_score": 0.228,
+      "risk_level": "MEDIUM",
+      "summary_short": "order.repository.ts (repository in 'orders'): Database repository for persisting and updating customer order records and line items."
+    },
+    {
+      "id": "src/orders/order.service.ts",
+      "label": "order.service.ts",
+      "file_path": "src/orders/order.service.ts",
+      "language": "TypeScript",
+      "module_id": "orders",
+      "subsystem_id": "core-domain",
+      "role": "service",
+      "is_entry_point": false,
+      "entry_point_reason": null,
+      "lines_of_code": 20,
+      "exports": [
+        "OrderService"
+      ],
+      "imports_raw": [
+        "./order.repository",
+        "../payments/payment.gateway",
+        "../user/user.service",
+        "../notifications/notification.dispatcher"
+      ],
+      "in_degree": 1,
+      "out_degree": 4,
+      "transitive_dependents_count": 3,
+      "centrality_score": 0.228,
+      "risk_level": "LOW",
+      "summary_short": "order.service.ts (service in 'orders'): Transactional order orchestration service coordinating user verification, order creation, payment settlement, and notifications."
+    },
+    {
+      "id": "src/payments/payment.gateway.ts",
+      "label": "payment.gateway.ts",
+      "file_path": "src/payments/payment.gateway.ts",
+      "language": "TypeScript",
+      "module_id": "payments",
+      "subsystem_id": "core-domain",
+      "role": "service",
+      "is_entry_point": false,
+      "entry_point_reason": null,
+      "lines_of_code": 18,
+      "exports": [
+        "PaymentGateway"
+      ],
+      "imports_raw": [
+        "../config/env.config",
+        "../database/database",
+        "../notifications/audit.logger"
+      ],
+      "in_degree": 1,
+      "out_degree": 3,
+      "transitive_dependents_count": 4,
+      "centrality_score": 0.246,
+      "risk_level": "MEDIUM",
+      "summary_short": "payment.gateway.ts (service in 'payments'): External payment processor integration handling charge capture, idempotency keys, and refunds."
+    },
+    {
+      "id": "src/user/user.repository.ts",
+      "label": "user.repository.ts",
+      "file_path": "src/user/user.repository.ts",
+      "language": "TypeScript",
+      "module_id": "user",
+      "subsystem_id": "core-domain",
+      "role": "repository",
+      "is_entry_point": false,
+      "entry_point_reason": null,
+      "lines_of_code": 22,
+      "exports": [
+        "UserRepository"
+      ],
+      "imports_raw": [
+        "../database/database",
+        "../database/schema.types"
+      ],
+      "in_degree": 2,
+      "out_degree": 2,
+      "transitive_dependents_count": 8,
+      "centrality_score": 0.421,
+      "risk_level": "HIGH",
+      "summary_short": "user.repository.ts (repository in 'user'): Data access repository for querying, creating, and updating user account records."
+    },
+    {
+      "id": "src/user/user.service.ts",
+      "label": "user.service.ts",
+      "file_path": "src/user/user.service.ts",
+      "language": "TypeScript",
+      "module_id": "user",
+      "subsystem_id": "core-domain",
+      "role": "service",
+      "is_entry_point": false,
+      "entry_point_reason": null,
+      "lines_of_code": 21,
+      "exports": [
+        "UserService"
+      ],
+      "imports_raw": [
+        "./user.repository",
+        "../notifications/audit.logger"
+      ],
+      "in_degree": 3,
+      "out_degree": 2,
+      "transitive_dependents_count": 6,
+      "centrality_score": 0.404,
+      "risk_level": "MEDIUM",
+      "summary_short": "user.service.ts (service in 'user'): User domain service managing account lookup, profile verification, and onboarding."
+    }
+  ],
+  "edges": [
+    {
+      "id": "analytics/risk_scorer.py->analytics/feature_extractor.py",
+      "source": "analytics/risk_scorer.py",
+      "target": "analytics/feature_extractor.py",
+      "type": "IMPORTS",
+      "symbols": [
+        "extract_order_velocity_features"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/api/auth.controller.ts->src/auth/auth.service.ts",
+      "source": "src/api/auth.controller.ts",
+      "target": "src/auth/auth.service.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "AuthService"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/api/auth.controller.ts->src/user/user.service.ts",
+      "source": "src/api/auth.controller.ts",
+      "target": "src/user/user.service.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "UserService"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/api/order.controller.ts->src/auth/auth.middleware.ts",
+      "source": "src/api/order.controller.ts",
+      "target": "src/auth/auth.middleware.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "requireAuthenticatedUser"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/api/order.controller.ts->src/orders/order.service.ts",
+      "source": "src/api/order.controller.ts",
+      "target": "src/orders/order.service.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "OrderService"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/api/routes.ts->src/api/auth.controller.ts",
+      "source": "src/api/routes.ts",
+      "target": "src/api/auth.controller.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "AuthController"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/api/routes.ts->src/api/order.controller.ts",
+      "source": "src/api/routes.ts",
+      "target": "src/api/order.controller.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "OrderController"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/api/routes.ts->src/auth/auth.middleware.ts",
+      "source": "src/api/routes.ts",
+      "target": "src/auth/auth.middleware.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "requireAuthenticatedUser"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/auth/auth.middleware.ts->src/auth/auth.service.ts",
+      "source": "src/auth/auth.middleware.ts",
+      "target": "src/auth/auth.service.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "AuthService"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/auth/auth.middleware.ts->src/user/user.service.ts",
+      "source": "src/auth/auth.middleware.ts",
+      "target": "src/user/user.service.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "UserService"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/auth/auth.service.ts->src/user/user.repository.ts",
+      "source": "src/auth/auth.service.ts",
+      "target": "src/user/user.repository.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "UserRepository"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/auth/auth.service.ts->src/database/database.ts",
+      "source": "src/auth/auth.service.ts",
+      "target": "src/database/database.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "executeQuery"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/auth/auth.service.ts->src/auth/jwt.utils.ts",
+      "source": "src/auth/auth.service.ts",
+      "target": "src/auth/jwt.utils.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "signJwtToken",
+        "verifyJwtToken"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/auth/auth.service.ts->src/notifications/audit.logger.ts",
+      "source": "src/auth/auth.service.ts",
+      "target": "src/notifications/audit.logger.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "AuditLogger"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/auth/jwt.utils.ts->src/config/env.config.ts",
+      "source": "src/auth/jwt.utils.ts",
+      "target": "src/config/env.config.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "loadAppConfig"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/database/database.ts->src/config/env.config.ts",
+      "source": "src/database/database.ts",
+      "target": "src/config/env.config.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "loadAppConfig"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/main.ts->src/config/env.config.ts",
+      "source": "src/main.ts",
+      "target": "src/config/env.config.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "loadAppConfig"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/main.ts->src/database/database.ts",
+      "source": "src/main.ts",
+      "target": "src/database/database.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "initializeDatabasePool"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/main.ts->src/api/routes.ts",
+      "source": "src/main.ts",
+      "target": "src/api/routes.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "registerApiRoutes"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/main.ts->src/notifications/audit.logger.ts",
+      "source": "src/main.ts",
+      "target": "src/notifications/audit.logger.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "AuditLogger"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/notifications/audit.logger.ts->src/database/database.ts",
+      "source": "src/notifications/audit.logger.ts",
+      "target": "src/database/database.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "executeQuery"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/notifications/notification.dispatcher.ts->src/notifications/audit.logger.ts",
+      "source": "src/notifications/notification.dispatcher.ts",
+      "target": "src/notifications/audit.logger.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "AuditLogger"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/orders/order.repository.ts->src/database/database.ts",
+      "source": "src/orders/order.repository.ts",
+      "target": "src/database/database.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "executeQuery",
+        "runInTransaction"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/orders/order.repository.ts->src/database/schema.types.ts",
+      "source": "src/orders/order.repository.ts",
+      "target": "src/database/schema.types.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "OrderRecord"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/orders/order.service.ts->src/orders/order.repository.ts",
+      "source": "src/orders/order.service.ts",
+      "target": "src/orders/order.repository.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "OrderRepository"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/orders/order.service.ts->src/payments/payment.gateway.ts",
+      "source": "src/orders/order.service.ts",
+      "target": "src/payments/payment.gateway.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "PaymentGateway"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/orders/order.service.ts->src/user/user.service.ts",
+      "source": "src/orders/order.service.ts",
+      "target": "src/user/user.service.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "UserService"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/orders/order.service.ts->src/notifications/notification.dispatcher.ts",
+      "source": "src/orders/order.service.ts",
+      "target": "src/notifications/notification.dispatcher.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "NotificationDispatcher"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/payments/payment.gateway.ts->src/config/env.config.ts",
+      "source": "src/payments/payment.gateway.ts",
+      "target": "src/config/env.config.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "loadAppConfig"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/payments/payment.gateway.ts->src/database/database.ts",
+      "source": "src/payments/payment.gateway.ts",
+      "target": "src/database/database.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "executeQuery"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/payments/payment.gateway.ts->src/notifications/audit.logger.ts",
+      "source": "src/payments/payment.gateway.ts",
+      "target": "src/notifications/audit.logger.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "AuditLogger"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/user/user.repository.ts->src/database/database.ts",
+      "source": "src/user/user.repository.ts",
+      "target": "src/database/database.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "executeQuery"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/user/user.repository.ts->src/database/schema.types.ts",
+      "source": "src/user/user.repository.ts",
+      "target": "src/database/schema.types.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "UserRecord"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/user/user.service.ts->src/user/user.repository.ts",
+      "source": "src/user/user.service.ts",
+      "target": "src/user/user.repository.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "UserRepository"
+      ],
+      "is_resolved": true
+    },
+    {
+      "id": "src/user/user.service.ts->src/notifications/audit.logger.ts",
+      "source": "src/user/user.service.ts",
+      "target": "src/notifications/audit.logger.ts",
+      "type": "IMPORTS",
+      "symbols": [
+        "AuditLogger"
+      ],
+      "is_resolved": true
+    }
+  ],
+  "modules": [
+    {
+      "module_id": "analytics",
+      "name": "Analytics Module",
+      "subsystem_id": "core-domain",
+      "path_prefix": "src/analytics",
+      "file_count": 2,
+      "files": [
+        "analytics/feature_extractor.py",
+        "analytics/risk_scorer.py"
+      ],
+      "depends_on_modules": [],
+      "depended_on_by_modules": []
+    },
+    {
+      "module_id": "api",
+      "name": "Api Module",
+      "subsystem_id": "api-layer",
+      "path_prefix": "src/api",
+      "file_count": 3,
+      "files": [
+        "src/api/auth.controller.ts",
+        "src/api/order.controller.ts",
+        "src/api/routes.ts"
+      ],
+      "depends_on_modules": [
+        "auth",
+        "orders",
+        "user"
+      ],
+      "depended_on_by_modules": [
+        "src"
+      ]
+    },
+    {
+      "module_id": "auth",
+      "name": "Auth Module",
+      "subsystem_id": "security-auth",
+      "path_prefix": "src/auth",
+      "file_count": 3,
+      "files": [
+        "src/auth/auth.middleware.ts",
+        "src/auth/auth.service.ts",
+        "src/auth/jwt.utils.ts"
+      ],
+      "depends_on_modules": [
+        "config",
+        "database",
+        "notifications",
+        "user"
+      ],
+      "depended_on_by_modules": [
+        "api"
+      ]
+    },
+    {
+      "module_id": "config",
+      "name": "Config Module",
+      "subsystem_id": "shared-infrastructure",
+      "path_prefix": "src/config",
+      "file_count": 1,
+      "files": [
+        "src/config/env.config.ts"
+      ],
+      "depends_on_modules": [],
+      "depended_on_by_modules": [
+        "auth",
+        "database",
+        "payments",
+        "src"
+      ]
+    },
+    {
+      "module_id": "database",
+      "name": "Database Module",
+      "subsystem_id": "data-persistence",
+      "path_prefix": "src/database",
+      "file_count": 2,
+      "files": [
+        "src/database/database.ts",
+        "src/database/schema.types.ts"
+      ],
+      "depends_on_modules": [
+        "config"
+      ],
+      "depended_on_by_modules": [
+        "auth",
+        "notifications",
+        "orders",
+        "payments",
+        "src",
+        "user"
+      ]
+    },
+    {
+      "module_id": "notifications",
+      "name": "Notifications Module",
+      "subsystem_id": "core-domain",
+      "path_prefix": "src/notifications",
+      "file_count": 2,
+      "files": [
+        "src/notifications/audit.logger.ts",
+        "src/notifications/notification.dispatcher.ts"
+      ],
+      "depends_on_modules": [
+        "database"
+      ],
+      "depended_on_by_modules": [
+        "auth",
+        "orders",
+        "payments",
+        "src",
+        "user"
+      ]
+    },
+    {
+      "module_id": "orders",
+      "name": "Orders Module",
+      "subsystem_id": "core-domain",
+      "path_prefix": "src/orders",
+      "file_count": 2,
+      "files": [
+        "src/orders/order.repository.ts",
+        "src/orders/order.service.ts"
+      ],
+      "depends_on_modules": [
+        "database",
+        "notifications",
+        "payments",
+        "user"
+      ],
+      "depended_on_by_modules": [
+        "api"
+      ]
+    },
+    {
+      "module_id": "payments",
+      "name": "Payments Module",
+      "subsystem_id": "core-domain",
+      "path_prefix": "src/payments",
+      "file_count": 1,
+      "files": [
+        "src/payments/payment.gateway.ts"
+      ],
+      "depends_on_modules": [
+        "config",
+        "database",
+        "notifications"
+      ],
+      "depended_on_by_modules": [
+        "orders"
+      ]
+    },
+    {
+      "module_id": "root",
+      "name": "Root Module",
+      "subsystem_id": "core-domain",
+      "path_prefix": "/",
+      "file_count": 1,
+      "files": [
+        "README.md"
+      ],
+      "depends_on_modules": [],
+      "depended_on_by_modules": []
+    },
+    {
+      "module_id": "src",
+      "name": "Src Module",
+      "subsystem_id": "core-domain",
+      "path_prefix": "src/src",
+      "file_count": 1,
+      "files": [
+        "src/main.ts"
+      ],
+      "depends_on_modules": [
+        "api",
+        "config",
+        "database",
+        "notifications"
+      ],
+      "depended_on_by_modules": []
+    },
+    {
+      "module_id": "user",
+      "name": "User Module",
+      "subsystem_id": "core-domain",
+      "path_prefix": "src/user",
+      "file_count": 2,
+      "files": [
+        "src/user/user.repository.ts",
+        "src/user/user.service.ts"
+      ],
+      "depends_on_modules": [
+        "database",
+        "notifications"
+      ],
+      "depended_on_by_modules": [
+        "api",
+        "auth",
+        "orders"
+      ]
+    }
+  ]
+}

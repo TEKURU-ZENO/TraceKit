@@ -1,0 +1,32 @@
+{
+  "file_path": "analytics/risk_scorer.py",
+  "language": "Python",
+  "lines_of_code": 15,
+  "module_id": "analytics",
+  "subsystem_id": "core-domain",
+  "role": "module",
+  "is_entry_point": false,
+  "entry_point_reason": null,
+  "exports": [
+    "FraudRiskScorer"
+  ],
+  "symbols": [
+    {
+      "name": "FraudRiskScorer",
+      "kind": "class",
+      "is_exported": true,
+      "start_line": 5,
+      "end_line": 15,
+      "docstring": "Evaluates velocity and anomaly features to flag high-risk transactions."
+    }
+  ],
+  "internal_dependencies": [
+    "analytics/feature_extractor.py"
+  ],
+  "external_packages": [],
+  "dependents": [],
+  "in_degree": 0,
+  "out_degree": 1,
+  "risk_level": "LOW",
+  "summary": "risk_scorer.py (module in 'analytics'): Python risk-scoring worker computing fraud probabilities for high-value orders."
+}

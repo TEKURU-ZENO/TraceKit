@@ -1,0 +1,14 @@
+{
+  "subsystem_id": "security-auth",
+  "name": "Authentication & Security Subsystem",
+  "modules": [
+    "auth"
+  ],
+  "file_count": 3,
+  "key_files": [
+    "src/auth/auth.middleware.ts",
+    "src/auth/auth.service.ts",
+    "src/auth/jwt.utils.ts"
+  ],
+  "summary": "Authentication & Security Subsystem aggregates 1 module(s) (auth) comprising 3 source file(s)."
+}

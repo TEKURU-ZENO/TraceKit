@@ -1,0 +1,14 @@
+{
+  "subsystem_id": "api-layer",
+  "name": "API & Request Routing Subsystem",
+  "modules": [
+    "api"
+  ],
+  "file_count": 3,
+  "key_files": [
+    "src/api/auth.controller.ts",
+    "src/api/order.controller.ts",
+    "src/api/routes.ts"
+  ],
+  "summary": "API & Request Routing Subsystem aggregates 1 module(s) (api) comprising 3 source file(s)."
+}

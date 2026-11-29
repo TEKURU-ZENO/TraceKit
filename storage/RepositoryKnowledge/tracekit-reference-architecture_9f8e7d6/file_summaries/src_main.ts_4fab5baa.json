@@ -1,0 +1,35 @@
+{
+  "file_path": "src/main.ts",
+  "language": "TypeScript",
+  "lines_of_code": 17,
+  "module_id": "src",
+  "subsystem_id": "core-domain",
+  "role": "entry_point",
+  "is_entry_point": true,
+  "entry_point_reason": "Contains server or runtime bootstrap invocation",
+  "exports": [
+    "bootstrapApplication"
+  ],
+  "symbols": [
+    {
+      "name": "bootstrapApplication",
+      "kind": "function",
+      "is_exported": true,
+      "start_line": 9,
+      "end_line": 17,
+      "docstring": ""
+    }
+  ],
+  "internal_dependencies": [
+    "src/config/env.config.ts",
+    "src/database/database.ts",
+    "src/api/routes.ts",
+    "src/notifications/audit.logger.ts"
+  ],
+  "external_packages": [],
+  "dependents": [],
+  "in_degree": 0,
+  "out_degree": 4,
+  "risk_level": "LOW",
+  "summary": "main.ts (entry point in 'src'): Application entry point and HTTP server bootstrap for Nexus Commerce Core."
+}

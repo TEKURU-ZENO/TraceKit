@@ -1,0 +1,38 @@
+{
+  "analysis_id": "tracekit-reference-architecture_9f8e7d6",
+  "repo_id": "tracekit-reference-architecture",
+  "name": "nexus-commerce-core",
+  "source_type": "demo",
+  "source_url_or_path": "https://github.com/tracekit-labs/nexus-commerce-core",
+  "branch": "main",
+  "commit_sha": "9f8e7d6",
+  "analyzed_at": "2026-11-29T07:18:08.237321+00:00",
+  "status": "completed",
+  "stats": {
+    "total_files": 20,
+    "total_lines": 353,
+    "total_modules": 11,
+    "total_subsystems": 5,
+    "total_edges": 35,
+    "total_chunks": 46,
+    "languages": {
+      "Markdown": {
+        "files": 1,
+        "lines": 3,
+        "percentage": 0.8
+      },
+      "Python": {
+        "files": 2,
+        "lines": 26,
+        "percentage": 7.4
+      },
+      "TypeScript": {
+        "files": 17,
+        "lines": 324,
+        "percentage": 91.8
+      }
+    },
+    "parse_coverage_pct": 100.0,
+    "duration_ms": 85
+  }
+}

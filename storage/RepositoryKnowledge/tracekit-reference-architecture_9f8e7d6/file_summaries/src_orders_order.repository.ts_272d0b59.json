@@ -1,0 +1,35 @@
+{
+  "file_path": "src/orders/order.repository.ts",
+  "language": "TypeScript",
+  "lines_of_code": 27,
+  "module_id": "orders",
+  "subsystem_id": "core-domain",
+  "role": "repository",
+  "is_entry_point": false,
+  "entry_point_reason": null,
+  "exports": [
+    "OrderRepository"
+  ],
+  "symbols": [
+    {
+      "name": "OrderRepository",
+      "kind": "class",
+      "is_exported": true,
+      "start_line": 7,
+      "end_line": 27,
+      "docstring": ""
+    }
+  ],
+  "internal_dependencies": [
+    "src/database/database.ts",
+    "src/database/schema.types.ts"
+  ],
+  "external_packages": [],
+  "dependents": [
+    "src/orders/order.service.ts"
+  ],
+  "in_degree": 1,
+  "out_degree": 2,
+  "risk_level": "MEDIUM",
+  "summary": "order.repository.ts (repository in 'orders'): Database repository for persisting and updating customer order records and line items."
+}

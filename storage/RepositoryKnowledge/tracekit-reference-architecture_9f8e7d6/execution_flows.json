@@ -1,0 +1,27 @@
+[
+  {
+    "flow_id": "flow_main.ts",
+    "name": "Execution Flow from main.ts",
+    "entry_point": "src/main.ts",
+    "steps": [
+      "1. Execution starts at entry point `src/main.ts` (Contains server or runtime bootstrap invocation).",
+      "2. `src/main.ts` invokes `src/config/env.config.ts` (config in `config` module).",
+      "3. `src/main.ts` invokes `src/database/database.ts` (repository in `database` module).",
+      "4. `src/main.ts` invokes `src/api/routes.ts` (router in `api` module).",
+      "5. `src/main.ts` invokes `src/notifications/audit.logger.ts` (module in `notifications` module).",
+      "6. `src/api/routes.ts` invokes `src/api/auth.controller.ts` (controller in `api` module).",
+      "7. `src/api/routes.ts` invokes `src/api/order.controller.ts` (controller in `api` module).",
+      "8. `src/api/routes.ts` invokes `src/auth/auth.middleware.ts` (middleware in `auth` module)."
+    ],
+    "involved_files": [
+      "src/main.ts",
+      "src/config/env.config.ts",
+      "src/database/database.ts",
+      "src/api/routes.ts",
+      "src/notifications/audit.logger.ts",
+      "src/api/auth.controller.ts",
+      "src/api/order.controller.ts",
+      "src/auth/auth.middleware.ts"
+    ]
+  }
+]

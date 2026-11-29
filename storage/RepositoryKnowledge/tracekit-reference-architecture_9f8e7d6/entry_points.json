@@ -1,0 +1,11 @@
+[
+  {
+    "file_path": "src/main.ts",
+    "module_id": "src",
+    "role": "entry_point",
+    "reason": "Contains server or runtime bootstrap invocation",
+    "exports": [
+      "bootstrapApplication"
+    ]
+  }
+]

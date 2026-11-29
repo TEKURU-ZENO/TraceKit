@@ -1,0 +1,34 @@
+{
+  "file_path": "src/notifications/notification.dispatcher.ts",
+  "language": "TypeScript",
+  "lines_of_code": 15,
+  "module_id": "notifications",
+  "subsystem_id": "core-domain",
+  "role": "module",
+  "is_entry_point": false,
+  "entry_point_reason": null,
+  "exports": [
+    "NotificationDispatcher"
+  ],
+  "symbols": [
+    {
+      "name": "NotificationDispatcher",
+      "kind": "class",
+      "is_exported": true,
+      "start_line": 6,
+      "end_line": 15,
+      "docstring": ""
+    }
+  ],
+  "internal_dependencies": [
+    "src/notifications/audit.logger.ts"
+  ],
+  "external_packages": [],
+  "dependents": [
+    "src/orders/order.service.ts"
+  ],
+  "in_degree": 1,
+  "out_degree": 1,
+  "risk_level": "MEDIUM",
+  "summary": "notification.dispatcher.ts (module in 'notifications'): Customer notification dispatcher for transactional email and webhook events."
+}
