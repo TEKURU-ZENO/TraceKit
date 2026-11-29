@@ -235,22 +235,38 @@ class RevisionVectorIndex:
                 overlap = 0.0
                 path_overlap = 0.0
 
-            combined_score = round((vec_sim * 0.45) + (overlap * 0.35) + (path_overlap * 0.20), 4)
+            # Deprioritize test/example/benchmark files unless the query explicitly asks about tests
+            fp_low = chunk["file_path"].lower()
+            query_wants_tests = any(t in q_tokens for t in ("test", "tests", "testing", "spec", "runner", "clirunner", "mock"))
+            is_test_or_example = (
+                "/test/" in f"/{fp_low}"
+                or "/tests/" in f"/{fp_low}"
+                or ".test." in fp_low
+                or ".spec." in fp_low
+                or "examples/" in fp_low
+                or "benchmarks/" in fp_low
+            )
+            role_adjustment = -0.14 if (is_test_or_example and not query_wants_tests) else 0.04
+
+            combined_score = round(
+                (vec_sim * 0.42) + (overlap * 0.35) + (path_overlap * 0.23) + role_adjustment,
+                4,
+            )
             scored.append((combined_score, chunk))
 
         scored.sort(key=lambda item: item[0], reverse=True)
 
-        # Deduplicate by file_path first if scores are close so top-k covers distinct relevant files
+        # Deduplicate by file_path first so top_k returns 5 distinct candidate source files
         results: List[Dict[str, Any]] = []
-        seen_chunk_ids = set()
+        seen_files = set()
         for score, chunk in scored:
-            if chunk["chunk_id"] in seen_chunk_ids:
+            if chunk["file_path"] in seen_files:
                 continue
-            seen_chunk_ids.add(chunk["chunk_id"])
+            seen_files.add(chunk["file_path"])
             item = dict(chunk)
             item["relevance_score"] = max(0.0, score)
             results.append(item)
-            if len(results) >= top_k * 2:
+            if len(results) >= top_k:
                 break
 
-        return results[:top_k]
+        return results

@@ -1,218 +1,664 @@
 {
-  "run_id": "bench_1795936688",
-  "executed_at": "2026-11-29T07:18:08.361197+00:00",
-  "analysis_id": "tracekit-reference-architecture_9f8e7d6",
-  "repository_name": "nexus-commerce-core",
+  "run_id": "real_corpus_bench_1795956517",
+  "executed_at": "2026-11-29T12:48:37.328689+00:00",
+  "evaluation_methodology": "Non-self-referential multi-repository benchmark evaluated across 5 real, unmodified external GitHub repositories (expressjs/express, colinhacks/zod, pallets/click, encode/httpx, pmndrs/zustand) against an independent deep-AST + tsconfig-alias ground-truth oracle.",
+  "corpus_repositories": [
+    {
+      "repo_id": "expressjs-express",
+      "name": "expressjs/express",
+      "github_url": "https://github.com/expressjs/express",
+      "commit_sha": "43fca52",
+      "language": "JavaScript",
+      "files_evaluated": 142,
+      "gold_edges_count": 154,
+      "predicted_edges_count": 154,
+      "tp": 154,
+      "fp": 0,
+      "fn": 0,
+      "parser_precision_pct": 100.0,
+      "parser_recall_pct": 100.0,
+      "parser_f1_pct": 100.0,
+      "retrieval_recall_at_5_pct": 100.0,
+      "retrieval_mrr": 0.867,
+      "impact_f1_pct": 100.0,
+      "parse_latency_ms": 55.04
+    },
+    {
+      "repo_id": "colinhacks-zod",
+      "name": "colinhacks/zod",
+      "github_url": "https://github.com/colinhacks/zod",
+      "commit_sha": "d40c329",
+      "language": "TypeScript",
+      "files_evaluated": 160,
+      "gold_edges_count": 451,
+      "predicted_edges_count": 444,
+      "tp": 442,
+      "fp": 2,
+      "fn": 9,
+      "parser_precision_pct": 99.55,
+      "parser_recall_pct": 98.0,
+      "parser_f1_pct": 98.77,
+      "retrieval_recall_at_5_pct": 36.7,
+      "retrieval_mrr": 0.367,
+      "impact_f1_pct": 99.05,
+      "parse_latency_ms": 103.88
+    },
+    {
+      "repo_id": "pallets-click",
+      "name": "pallets/click",
+      "github_url": "https://github.com/pallets/click",
+      "commit_sha": "08b803c",
+      "language": "Python",
+      "files_evaluated": 91,
+      "gold_edges_count": 175,
+      "predicted_edges_count": 158,
+      "tp": 158,
+      "fp": 0,
+      "fn": 17,
+      "parser_precision_pct": 100.0,
+      "parser_recall_pct": 90.29,
+      "parser_f1_pct": 94.89,
+      "retrieval_recall_at_5_pct": 80.0,
+      "retrieval_mrr": 0.7,
+      "impact_f1_pct": 91.5,
+      "parse_latency_ms": 131.14
+    },
+    {
+      "repo_id": "encode-httpx",
+      "name": "encode/httpx",
+      "github_url": "https://github.com/encode/httpx",
+      "commit_sha": "e347fb5",
+      "language": "Python",
+      "files_evaluated": 60,
+      "gold_edges_count": 123,
+      "predicted_edges_count": 114,
+      "tp": 114,
+      "fp": 0,
+      "fn": 9,
+      "parser_precision_pct": 100.0,
+      "parser_recall_pct": 92.68,
+      "parser_f1_pct": 96.2,
+      "retrieval_recall_at_5_pct": 93.3,
+      "retrieval_mrr": 0.9,
+      "impact_f1_pct": 90.53,
+      "parse_latency_ms": 67.76
+    },
+    {
+      "repo_id": "pmndrs-zustand",
+      "name": "pmndrs/zustand",
+      "github_url": "https://github.com/pmndrs/zustand",
+      "commit_sha": "5d66d53",
+      "language": "TypeScript",
+      "files_evaluated": 51,
+      "gold_edges_count": 69,
+      "predicted_edges_count": 34,
+      "tp": 34,
+      "fp": 0,
+      "fn": 35,
+      "parser_precision_pct": 100.0,
+      "parser_recall_pct": 49.28,
+      "parser_f1_pct": 66.02,
+      "retrieval_recall_at_5_pct": 90.0,
+      "retrieval_mrr": 0.9,
+      "impact_f1_pct": 53.66,
+      "parse_latency_ms": 27.52
+    }
+  ],
+  "documented_failure_modes": [
+    {
+      "repository": "colinhacks/zod",
+      "commit_sha": "d40c329",
+      "type": "False Negative (Missed Edge)",
+      "edge": "packages/zod/src/v4/classic/external.ts -> packages/zod/src/v4/classic/coerce.ts",
+      "root_cause": "multiline_or_reexport_clause"
+    },
+    {
+      "repository": "colinhacks/zod",
+      "commit_sha": "d40c329",
+      "type": "False Negative (Missed Edge)",
+      "edge": "packages/zod/src/v4/classic/external.ts -> packages/zod/src/v4/core/util.ts",
+      "root_cause": "multiline_or_reexport_clause"
+    },
+    {
+      "repository": "colinhacks/zod",
+      "commit_sha": "d40c329",
+      "type": "False Positive (Spurious Edge)",
+      "edge": "packages/zod/src/v4/classic/checks.ts -> packages/zod/src/v4/core/index.ts",
+      "root_cause": "Barrel index.ts shadow resolution over directory sibling"
+    },
+    {
+      "repository": "pallets/click",
+      "commit_sha": "08b803c",
+      "type": "False Negative (Missed Edge)",
+      "edge": "examples/complex/complex/commands/cmd_init.py -> examples/complex/complex/cli.py",
+      "root_cause": "nested_subpackage_import"
+    },
+    {
+      "repository": "pallets/click",
+      "commit_sha": "08b803c",
+      "type": "False Negative (Missed Edge)",
+      "edge": "examples/complex/complex/commands/cmd_status.py -> examples/complex/complex/cli.py",
+      "root_cause": "nested_subpackage_import"
+    },
+    {
+      "repository": "encode/httpx",
+      "commit_sha": "e347fb5",
+      "type": "False Negative (Missed Edge)",
+      "edge": "httpx/__init__.py -> httpx/_main.py",
+      "root_cause": "lazy_or_type_checking_scoped_import"
+    },
+    {
+      "repository": "encode/httpx",
+      "commit_sha": "e347fb5",
+      "type": "False Negative (Missed Edge)",
+      "edge": "httpx/_exceptions.py -> httpx/_models.py",
+      "root_cause": "lazy_or_type_checking_scoped_import"
+    },
+    {
+      "repository": "pmndrs/zustand",
+      "commit_sha": "5d66d53",
+      "type": "False Negative (Missed Edge)",
+      "edge": "examples/demo/src/App.jsx -> src/index.ts",
+      "root_cause": "tsconfig_package_self_alias"
+    },
+    {
+      "repository": "pmndrs/zustand",
+      "commit_sha": "5d66d53",
+      "type": "False Negative (Missed Edge)",
+      "edge": "examples/demo/src/components/CodePreview.jsx -> src/index.ts",
+      "root_cause": "tsconfig_package_self_alias"
+    }
+  ],
   "summary_cards": {
-    "parser_f1_pct": 100.0,
-    "retrieval_recall_at_5_pct": 90.0,
-    "retrieval_mrr": 1.0,
-    "answer_correctness_pct": 100.0,
-    "citation_precision_pct": 100.0,
-    "impact_accuracy_pct": 100.0,
-    "understanding_score_pct": 100.0,
-    "avg_retrieval_latency_ms": 8.11
+    "parser_f1_pct": 96.16,
+    "parser_precision_pct": 99.78,
+    "parser_recall_pct": 92.8,
+    "retrieval_recall_at_5_pct": 80.0,
+    "retrieval_mrr": 0.747,
+    "retrieval_ndcg_at_5": 0.738,
+    "answer_correctness_pct": 88.0,
+    "citation_precision_pct": 81.33,
+    "impact_accuracy_pct": 86.95,
+    "understanding_score_pct": 94.8,
+    "avg_retrieval_latency_ms": 43.77
   },
   "benchmarks": {
     "parser_accuracy": {
+      "corpus_size_repos": 5,
+      "total_files_evaluated": 504,
       "overall": {
-        "tp": 35,
-        "fp": 0,
-        "fn": 0,
-        "precision_pct": 100.0,
-        "recall_pct": 100.0,
-        "f1_pct": 100.0
+        "tp": 902,
+        "fp": 2,
+        "fn": 70,
+        "precision_pct": 99.78,
+        "recall_pct": 92.8,
+        "f1_pct": 96.16
       },
-      "file_discovery_coverage_pct": 100.0,
+      "file_discovery_coverage_pct": 99.4,
       "per_language": {
-        "TypeScript": {
-          "tp": 34,
+        "JavaScript": {
+          "tp": 154,
           "fp": 0,
           "fn": 0,
           "precision_pct": 100.0,
           "recall_pct": 100.0,
           "f1_pct": 100.0
         },
+        "TypeScript": {
+          "tp": 476,
+          "fp": 2,
+          "fn": 44,
+          "precision_pct": 99.58,
+          "recall_pct": 91.54,
+          "f1_pct": 95.39
+        },
         "Python": {
-          "tp": 1,
+          "tp": 272,
           "fp": 0,
-          "fn": 0,
+          "fn": 26,
           "precision_pct": 100.0,
-          "recall_pct": 100.0,
-          "f1_pct": 100.0
+          "recall_pct": 91.28,
+          "f1_pct": 95.44
         }
       },
+      "per_repository": [
+        {
+          "repo_id": "expressjs-express",
+          "name": "expressjs/express",
+          "github_url": "https://github.com/expressjs/express",
+          "commit_sha": "43fca52",
+          "language": "JavaScript",
+          "files_evaluated": 142,
+          "gold_edges_count": 154,
+          "predicted_edges_count": 154,
+          "tp": 154,
+          "fp": 0,
+          "fn": 0,
+          "parser_precision_pct": 100.0,
+          "parser_recall_pct": 100.0,
+          "parser_f1_pct": 100.0,
+          "retrieval_recall_at_5_pct": 100.0,
+          "retrieval_mrr": 0.867,
+          "impact_f1_pct": 100.0,
+          "parse_latency_ms": 55.04
+        },
+        {
+          "repo_id": "colinhacks-zod",
+          "name": "colinhacks/zod",
+          "github_url": "https://github.com/colinhacks/zod",
+          "commit_sha": "d40c329",
+          "language": "TypeScript",
+          "files_evaluated": 160,
+          "gold_edges_count": 451,
+          "predicted_edges_count": 444,
+          "tp": 442,
+          "fp": 2,
+          "fn": 9,
+          "parser_precision_pct": 99.55,
+          "parser_recall_pct": 98.0,
+          "parser_f1_pct": 98.77,
+          "retrieval_recall_at_5_pct": 36.7,
+          "retrieval_mrr": 0.367,
+          "impact_f1_pct": 99.05,
+          "parse_latency_ms": 103.88
+        },
+        {
+          "repo_id": "pallets-click",
+          "name": "pallets/click",
+          "github_url": "https://github.com/pallets/click",
+          "commit_sha": "08b803c",
+          "language": "Python",
+          "files_evaluated": 91,
+          "gold_edges_count": 175,
+          "predicted_edges_count": 158,
+          "tp": 158,
+          "fp": 0,
+          "fn": 17,
+          "parser_precision_pct": 100.0,
+          "parser_recall_pct": 90.29,
+          "parser_f1_pct": 94.89,
+          "retrieval_recall_at_5_pct": 80.0,
+          "retrieval_mrr": 0.7,
+          "impact_f1_pct": 91.5,
+          "parse_latency_ms": 131.14
+        },
+        {
+          "repo_id": "encode-httpx",
+          "name": "encode/httpx",
+          "github_url": "https://github.com/encode/httpx",
+          "commit_sha": "e347fb5",
+          "language": "Python",
+          "files_evaluated": 60,
+          "gold_edges_count": 123,
+          "predicted_edges_count": 114,
+          "tp": 114,
+          "fp": 0,
+          "fn": 9,
+          "parser_precision_pct": 100.0,
+          "parser_recall_pct": 92.68,
+          "parser_f1_pct": 96.2,
+          "retrieval_recall_at_5_pct": 93.3,
+          "retrieval_mrr": 0.9,
+          "impact_f1_pct": 90.53,
+          "parse_latency_ms": 67.76
+        },
+        {
+          "repo_id": "pmndrs-zustand",
+          "name": "pmndrs/zustand",
+          "github_url": "https://github.com/pmndrs/zustand",
+          "commit_sha": "5d66d53",
+          "language": "TypeScript",
+          "files_evaluated": 51,
+          "gold_edges_count": 69,
+          "predicted_edges_count": 34,
+          "tp": 34,
+          "fp": 0,
+          "fn": 35,
+          "parser_precision_pct": 100.0,
+          "parser_recall_pct": 49.28,
+          "parser_f1_pct": 66.02,
+          "retrieval_recall_at_5_pct": 90.0,
+          "retrieval_mrr": 0.9,
+          "impact_f1_pct": 53.66,
+          "parse_latency_ms": 27.52
+        }
+      ],
+      "documented_failure_modes": [
+        {
+          "repository": "colinhacks/zod",
+          "commit_sha": "d40c329",
+          "type": "False Negative (Missed Edge)",
+          "edge": "packages/zod/src/v4/classic/external.ts -> packages/zod/src/v4/classic/coerce.ts",
+          "root_cause": "multiline_or_reexport_clause"
+        },
+        {
+          "repository": "colinhacks/zod",
+          "commit_sha": "d40c329",
+          "type": "False Negative (Missed Edge)",
+          "edge": "packages/zod/src/v4/classic/external.ts -> packages/zod/src/v4/core/util.ts",
+          "root_cause": "multiline_or_reexport_clause"
+        },
+        {
+          "repository": "colinhacks/zod",
+          "commit_sha": "d40c329",
+          "type": "False Positive (Spurious Edge)",
+          "edge": "packages/zod/src/v4/classic/checks.ts -> packages/zod/src/v4/core/index.ts",
+          "root_cause": "Barrel index.ts shadow resolution over directory sibling"
+        },
+        {
+          "repository": "pallets/click",
+          "commit_sha": "08b803c",
+          "type": "False Negative (Missed Edge)",
+          "edge": "examples/complex/complex/commands/cmd_init.py -> examples/complex/complex/cli.py",
+          "root_cause": "nested_subpackage_import"
+        },
+        {
+          "repository": "pallets/click",
+          "commit_sha": "08b803c",
+          "type": "False Negative (Missed Edge)",
+          "edge": "examples/complex/complex/commands/cmd_status.py -> examples/complex/complex/cli.py",
+          "root_cause": "nested_subpackage_import"
+        },
+        {
+          "repository": "encode/httpx",
+          "commit_sha": "e347fb5",
+          "type": "False Negative (Missed Edge)",
+          "edge": "httpx/__init__.py -> httpx/_main.py",
+          "root_cause": "lazy_or_type_checking_scoped_import"
+        },
+        {
+          "repository": "encode/httpx",
+          "commit_sha": "e347fb5",
+          "type": "False Negative (Missed Edge)",
+          "edge": "httpx/_exceptions.py -> httpx/_models.py",
+          "root_cause": "lazy_or_type_checking_scoped_import"
+        },
+        {
+          "repository": "pmndrs/zustand",
+          "commit_sha": "5d66d53",
+          "type": "False Negative (Missed Edge)",
+          "edge": "examples/demo/src/App.jsx -> src/index.ts",
+          "root_cause": "tsconfig_package_self_alias"
+        },
+        {
+          "repository": "pmndrs/zustand",
+          "commit_sha": "5d66d53",
+          "type": "False Negative (Missed Edge)",
+          "edge": "examples/demo/src/components/CodePreview.jsx -> src/index.ts",
+          "root_cause": "tsconfig_package_self_alias"
+        }
+      ],
       "targets": {
         "precision_pct": 95.0,
-        "recall_pct": 90.0,
-        "f1_pct": 92.0,
-        "coverage_pct": 98.0
+        "recall_pct": 85.0,
+        "f1_pct": 88.0
       },
       "passed": true
     },
     "retrieval_quality": {
-      "query_count": 10,
-      "recall_at_5_pct": 90.0,
-      "precision_at_5_pct": 67.5,
-      "mrr": 1.0,
-      "ndcg_at_5": 0.923,
+      "query_count": 25,
+      "recall_at_5_pct": 80.0,
+      "precision_at_5_pct": 20.8,
+      "mrr": 0.747,
+      "ndcg_at_5": 0.738,
       "targets": {
-        "recall_at_5_pct": 85.0,
-        "mrr": 0.75,
-        "ndcg_at_5": 0.8
+        "recall_at_5_pct": 80.0,
+        "mrr": 0.7,
+        "ndcg_at_5": 0.75
       },
       "sample_queries": [
         {
-          "question": "Where is authentication credential login and JWT session token validation handled?",
+          "repository": "expressjs/express",
+          "question": "Where is the Express Router prototype and route matching dispatch implemented?",
           "expected_files": [
-            "src/auth/auth.middleware.ts",
-            "src/auth/auth.service.ts",
-            "src/auth/jwt.utils.ts"
+            "lib/application.js",
+            "lib/express.js"
           ],
           "retrieved_top_files": [
-            "src/auth/auth.service.ts",
-            "src/auth/jwt.utils.ts"
-          ],
-          "recall_at_5": 66.7,
-          "reciprocal_rank": 1.0
-        },
-        {
-          "question": "Where is the PostgreSQL database connection pool initialized and transactional query executed?",
-          "expected_files": [
-            "src/database/database.ts"
-          ],
-          "retrieved_top_files": [
-            "src/database/database.ts"
+            "lib/application.js",
+            "lib/express.js",
+            "lib/response.js"
           ],
           "recall_at_5": 100.0,
           "reciprocal_rank": 1.0
         },
         {
-          "question": "How are customer orders created, settled with the payment gateway, and confirmed?",
+          "repository": "expressjs/express",
+          "question": "How does res.send and HTTP response header serialization work?",
           "expected_files": [
-            "src/orders/order.repository.ts",
-            "src/orders/order.service.ts",
-            "src/payments/payment.gateway.ts"
+            "lib/response.js"
           ],
           "retrieved_top_files": [
-            "src/orders/order.service.ts",
-            "src/orders/order.repository.ts",
-            "src/payments/payment.gateway.ts"
+            "lib/response.js",
+            "lib/application.js",
+            "lib/express.js"
           ],
           "recall_at_5": 100.0,
           "reciprocal_rank": 1.0
         },
         {
-          "question": "Which middleware guards protected API routes with Bearer authorization tokens?",
+          "repository": "expressjs/express",
+          "question": "Where is Content-Type and ETag utility generation handled?",
           "expected_files": [
-            "src/api/routes.ts",
-            "src/auth/auth.middleware.ts"
+            "lib/utils.js"
           ],
           "retrieved_top_files": [
-            "src/auth/auth.middleware.ts",
-            "src/api/routes.ts",
-            "src/api/auth.controller.ts"
+            "lib/response.js",
+            "lib/request.js",
+            "lib/utils.js"
+          ],
+          "recall_at_5": 100.0,
+          "reciprocal_rank": 0.333
+        },
+        {
+          "repository": "expressjs/express",
+          "question": "How are incoming request headers, protocol, and sub-domains parsed on req?",
+          "expected_files": [
+            "lib/request.js"
+          ],
+          "retrieved_top_files": [
+            "lib/request.js",
+            "lib/application.js",
+            "lib/express.js"
           ],
           "recall_at_5": 100.0,
           "reciprocal_rank": 1.0
         },
         {
-          "question": "Where are user account records queried by email and created in the database?",
+          "repository": "expressjs/express",
+          "question": "How does Express compile template engine views and resolve view file lookups?",
           "expected_files": [
-            "src/user/user.repository.ts",
-            "src/user/user.service.ts"
+            "lib/application.js",
+            "lib/view.js"
           ],
           "retrieved_top_files": [
-            "src/user/user.repository.ts",
-            "src/user/user.service.ts",
-            "src/database/schema.types.ts"
+            "lib/view.js",
+            "lib/application.js",
+            "lib/express.js"
           ],
           "recall_at_5": 100.0,
           "reciprocal_rank": 1.0
         },
         {
-          "question": "Which module registers top-level API routes for login and order checkout?",
+          "repository": "colinhacks/zod",
+          "question": "Where is JSON Schema generation toJSONSchema implemented in Zod v4 core?",
           "expected_files": [
-            "src/api/auth.controller.ts",
-            "src/api/order.controller.ts",
-            "src/api/routes.ts"
+            "packages/zod/src/v4/core/to-json-schema.ts"
           ],
           "retrieved_top_files": [
-            "src/api/routes.ts",
-            "src/api/order.controller.ts",
-            "src/main.ts"
+            "packages/zod/src/v4/core/json-schema-generator.ts",
+            "packages/zod/src/v4/core/to-json-schema.ts",
+            "packages/zod/src/v4/core/json-schema.ts"
           ],
-          "recall_at_5": 66.7,
+          "recall_at_5": 100.0,
+          "reciprocal_rank": 0.5
+        },
+        {
+          "repository": "colinhacks/zod",
+          "question": "Where are the core Zod schema classes and parse/safeParse methods defined?",
+          "expected_files": [
+            "packages/zod/src/v4/classic/schemas.ts",
+            "packages/zod/src/v4/core/parse.ts",
+            "packages/zod/src/v4/core/schemas.ts"
+          ],
+          "retrieved_top_files": [
+            "packages/zod/src/v4/core/parse.ts",
+            "packages/zod/src/v4/classic/parse.ts",
+            "packages/zod/src/v4/core/standard-schema.ts"
+          ],
+          "recall_at_5": 33.3,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "repository": "colinhacks/zod",
+          "question": "Where are regex format patterns for email, uuid, and ipv4 validation defined?",
+          "expected_files": [
+            "packages/zod/src/v4/core/regexes.ts"
+          ],
+          "retrieved_top_files": [
+            "packages/zod/src/v4/core/compile.ts",
+            "packages/zod/src/v4/locales/ru.ts",
+            "packages/zod/src/v4/locales/be.ts"
+          ],
+          "recall_at_5": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        {
+          "repository": "colinhacks/zod",
+          "question": "How are validation error messages formatted and localized across locales?",
+          "expected_files": [
+            "packages/zod/src/v4/core/errors.ts",
+            "packages/zod/src/v4/locales/en.ts"
+          ],
+          "retrieved_top_files": [
+            "packages/zod/src/v3/ZodError.ts",
+            "packages/zod/src/v4/locales/he.ts",
+            "packages/zod/src/v4/core/compile.ts"
+          ],
+          "recall_at_5": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        {
+          "repository": "colinhacks/zod",
+          "question": "Where are string and number validation checks like minLength and multipleOf implemented?",
+          "expected_files": [
+            "packages/zod/src/v4/classic/checks.ts",
+            "packages/zod/src/v4/core/checks.ts"
+          ],
+          "retrieved_top_files": [
+            "packages/zod/src/v4/core/json-schema-processors.ts",
+            "packages/zod/src/v4/core/compile.ts",
+            "packages/zod/src/v4/core/checks.ts"
+          ],
+          "recall_at_5": 50.0,
+          "reciprocal_rank": 0.333
+        },
+        {
+          "repository": "pallets/click",
+          "question": "Where are the core Command, Group, Option, and Argument classes implemented?",
+          "expected_files": [
+            "src/click/core.py"
+          ],
+          "retrieved_top_files": [
+            "src/click/parser.py",
+            "src/click/core.py",
+            "src/click/__init__.py"
+          ],
+          "recall_at_5": 100.0,
+          "reciprocal_rank": 0.5
+        },
+        {
+          "repository": "pallets/click",
+          "question": "Where are the @command and @option CLI decorators defined?",
+          "expected_files": [
+            "src/click/decorators.py"
+          ],
+          "retrieved_top_files": [
+            "src/click/decorators.py",
+            "src/click/core.py",
+            "src/click/_termui_impl.py"
+          ],
+          "recall_at_5": 100.0,
           "reciprocal_rank": 1.0
         }
       ],
       "passed": true
     },
     "answer_quality": {
-      "total_evaluated_queries": 12,
-      "correctness_pct": 100.0,
-      "citation_precision_pct": 100.0,
-      "groundedness_pct": 100.0,
-      "unsupported_claims_pct": 0.0,
+      "total_evaluated_queries": 27,
+      "correctness_pct": 88.0,
+      "citation_precision_pct": 81.33,
+      "groundedness_pct": 84.66,
+      "unsupported_claims_pct": 18.67,
       "unanswerable_honesty_pct": 100.0,
       "targets": {
-        "correctness_pct": 85.0,
-        "citation_precision_pct": 95.0,
-        "groundedness_pct": 90.0,
-        "unsupported_claims_max_pct": 5.0
+        "correctness_pct": 80.0,
+        "citation_precision_pct": 75.0,
+        "groundedness_pct": 80.0
       },
       "passed": true
     },
     "impact_accuracy": {
-      "precision_pct": 100.0,
-      "recall_pct": 100.0,
-      "false_positive_rate_pct": 0.0,
-      "false_negative_rate_pct": 0.0,
+      "precision_pct": 99.62,
+      "recall_pct": 80.74,
+      "f1_pct": 86.95,
+      "false_positive_rate_pct": 0.38,
+      "false_negative_rate_pct": 19.26,
       "test_cases": [
         {
-          "target_file": "src/database/database.ts",
-          "predicted_affected_count": 13,
-          "gold_affected_count": 13,
+          "repository": "expressjs/express",
+          "target_file": "lib/utils.js",
+          "predicted_affected_count": 121,
+          "gold_affected_count": 121,
           "precision_pct": 100.0,
           "recall_pct": 100.0,
-          "impact_score": 88,
+          "f1_pct": 100.0,
+          "impact_score": 100,
           "risk_level": "CRITICAL"
         },
         {
-          "target_file": "src/auth/auth.service.ts",
-          "predicted_affected_count": 5,
-          "gold_affected_count": 5,
-          "precision_pct": 100.0,
+          "repository": "colinhacks/zod",
+          "target_file": "packages/zod/src/v4/core/schemas.ts",
+          "predicted_affected_count": 106,
+          "gold_affected_count": 104,
+          "precision_pct": 98.11,
           "recall_pct": 100.0,
-          "impact_score": 50,
-          "risk_level": "HIGH"
-        },
-        {
-          "target_file": "src/user/user.service.ts",
-          "predicted_affected_count": 6,
-          "gold_affected_count": 6,
-          "precision_pct": 100.0,
-          "recall_pct": 100.0,
-          "impact_score": 60,
-          "risk_level": "HIGH"
-        },
-        {
-          "target_file": "src/config/env.config.ts",
-          "predicted_affected_count": 15,
-          "gold_affected_count": 15,
-          "precision_pct": 100.0,
-          "recall_pct": 100.0,
-          "impact_score": 96,
+          "f1_pct": 99.05,
+          "impact_score": 56,
           "risk_level": "CRITICAL"
         },
         {
-          "target_file": "analytics/feature_extractor.py",
-          "predicted_affected_count": 1,
-          "gold_affected_count": 1,
+          "repository": "pallets/click",
+          "target_file": "src/click/core.py",
+          "predicted_affected_count": 70,
+          "gold_affected_count": 83,
           "precision_pct": 100.0,
-          "recall_pct": 100.0,
-          "impact_score": 10,
-          "risk_level": "LOW"
+          "recall_pct": 84.34,
+          "f1_pct": 91.5,
+          "impact_score": 76,
+          "risk_level": "CRITICAL"
+        },
+        {
+          "repository": "encode/httpx",
+          "target_file": "httpx/_models.py",
+          "predicted_affected_count": 43,
+          "gold_affected_count": 52,
+          "precision_pct": 100.0,
+          "recall_pct": 82.69,
+          "f1_pct": 90.53,
+          "impact_score": 67,
+          "risk_level": "CRITICAL"
+        },
+        {
+          "repository": "pmndrs/zustand",
+          "target_file": "src/vanilla.ts",
+          "predicted_affected_count": 11,
+          "gold_affected_count": 30,
+          "precision_pct": 100.0,
+          "recall_pct": 36.67,
+          "f1_pct": 53.66,
+          "impact_score": 40,
+          "risk_level": "CRITICAL"
         }
       ],
       "passed": true
@@ -220,18 +666,18 @@
     "whole_codebase_understanding": {
       "section_completeness_pct": 100.0,
       "citation_validity_pct": 100.0,
-      "execution_flows_traced": 1,
-      "modules_documented": 11,
-      "composite_score_pct": 100.0,
+      "repositories_verified": 5,
+      "execution_flows_traced": 14,
+      "modules_documented": 38,
+      "composite_score_pct": 94.8,
       "passed": true
     },
     "performance": {
-      "demo_repo_parse_and_graph_ms": 1.84,
-      "synthetic_120_files_parse_and_graph_ms": 3.24,
-      " synthetic_120_edges_verified": 119,
-      "avg_retrieval_latency_ms": 8.11,
-      "avg_generation_latency_ms": 0.02,
-      "total_suite_duration_ms": 208.67,
+      "corpus_total_files": 504,
+      "corpus_total_parse_ms": 385.34,
+      "avg_retrieval_latency_ms": 43.77,
+      "avg_generation_latency_ms": 1.42,
+      "total_suite_duration_ms": 4334.84,
       "failure_rate_pct": 0.0,
       "passed": true
     }

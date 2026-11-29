@@ -286,13 +286,14 @@ def resolve_import_specifier(
         if cand in all_files:
             return (cand, False)
 
-    # 4. Python dotted path
+    # 4. Python dotted path (including src/<package>/... layout)
     if re.match(r"^[A-Za-z_][A-Za-z0-9_.]*$", spec):
         slash_path = spec.replace(".", "/")
         candidates = [
             f"{slash_path}.py",
             f"{slash_path}/__init__.py",
             f"src/{slash_path}.py",
+            f"src/{slash_path}/__init__.py",
             posixpath.normpath(posixpath.join(importer_dir, f"{slash_path}.py")),
             posixpath.normpath(posixpath.join(importer_dir, slash_path, "__init__.py")),
         ]
@@ -352,23 +353,36 @@ def _parse_python_ast(
                 raw_spec = mod_name
 
             resolved, is_ext = resolve_import_specifier(file_path, raw_spec, all_files)
-            # Check if `from pkg import submodule` points to a file in the package
-            if resolved is None and len(imported_syms) == 1:
-                sub_spec = f"{raw_spec.rstrip('/')}/{imported_syms[0]}" if raw_spec else f"./{imported_syms[0]}"
+            # Check if `from pkg import submodule_a, submodule_b` points to submodule files in the package
+            sub_resolved_any = False
+            for sym_name in imported_syms:
+                if raw_spec.startswith("."):
+                    sub_spec = f"{raw_spec.rstrip('/')}/{sym_name}" if raw_spec else f"./{sym_name}"
+                else:
+                    sub_spec = f"{raw_spec}.{sym_name}" if raw_spec else sym_name
                 sub_res, sub_ext = resolve_import_specifier(file_path, sub_spec, all_files)
-                if sub_res is not None:
-                    resolved = sub_res
-                    is_ext = sub_ext
+                if sub_res is not None and sub_res != resolved:
+                    sub_resolved_any = True
+                    imports.append(
+                        {
+                            "raw_specifier": f"{('.' * level) + mod_name if level else mod_name}.{sym_name}",
+                            "resolved_path": sub_res,
+                            "symbols": [sym_name],
+                            "is_external": sub_ext,
+                            "line": getattr(node, "lineno", 1),
+                        }
+                    )
 
-            imports.append(
-                {
-                    "raw_specifier": ("." * level) + mod_name if level else mod_name,
-                    "resolved_path": resolved,
-                    "symbols": imported_syms,
-                    "is_external": is_ext,
-                    "line": getattr(node, "lineno", 1),
-                }
-            )
+            if not sub_resolved_any or resolved is not None:
+                imports.append(
+                    {
+                        "raw_specifier": ("." * level) + mod_name if level else mod_name,
+                        "resolved_path": resolved,
+                        "symbols": imported_syms,
+                        "is_external": is_ext,
+                        "line": getattr(node, "lineno", 1),
+                    }
+                )
         elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             is_public = not node.name.startswith("_")
             if is_public:
