@@ -7,6 +7,7 @@ import type {
 } from "@tracekit/graph-engine";
 
 export type PlatformTab =
+  | "home"
   | "understand"
   | "graph"
   | "dashboard"
@@ -225,7 +226,7 @@ interface PlatformState {
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "";
 
 export const usePlatformStore = create<PlatformState>((set, get) => ({
-  activeTab: "understand",
+  activeTab: "home",
   activeAnalysisId: PLATFORM_CONFIG.defaultDemoAnalysisId,
   repositories: [],
   understanding: null,

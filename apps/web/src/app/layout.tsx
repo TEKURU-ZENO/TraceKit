@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Tracekit — AI Codebase Intelligence & Whole-Codebase Understanding Platform",
+  title: "Tracekit — Architectural Codebase Intelligence & Whole-System Reasoning",
   description:
-    "Understand software. Explore architecture. Reason about structural change impact with verifiable AST and semantic evidence.",
+    "Give it a repository. Receive an interactive dependency map, a 4-level hierarchical onboarding dossier, deterministic blast-radius analysis, and source-grounded GraphRAG answers.",
 };
 
 export default function RootLayout({
@@ -13,8 +13,22 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen bg-[#060b14] text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-200">
+    <html
+      lang="en"
+      data-type="software"
+      data-ground="obsidian"
+      className="dark"
+    >
+      <body
+        style={{ fontFamily: "var(--font-jakarta)" }}
+        className="min-h-screen bg-[#050507] text-[#f4f5f8] antialiased"
+      >
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:rounded-full focus:bg-emerald-500 focus:text-black focus:font-semibold"
+        >
+          Skip to main content
+        </a>
         {children}
       </body>
     </html>

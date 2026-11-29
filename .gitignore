@@ -14,3 +14,8 @@ venv/
 storage/temp_clones/
 storage/_pytest_tmp/
 storage/_dbg/
+.agents/
+.claude/
+.codex/
+.gemini/
+skills-lock.json
