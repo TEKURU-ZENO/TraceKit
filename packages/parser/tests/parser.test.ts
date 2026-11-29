@@ -29,4 +29,47 @@ describe("@tracekit/parser dependency and symbol extraction", () => {
     ]);
     expect(authParsed.exports).toContain("authenticateRequest");
   });
+
+  it("extracts Python classes, functions, and relative dotted imports accurately", () => {
+    const pyFiles = new Set([
+      "httpx/__init__.py",
+      "httpx/_client.py",
+      "httpx/_models.py",
+      "httpx/_auth.py",
+    ]);
+    const clientParsed = parseSourceFile(
+      "httpx/_client.py",
+      `from ._models import Request, Response\nfrom ._auth import Auth\nclass Client:\n    pass\nclass AsyncClient:\n    pass\ndef request():\n    pass\n`,
+      pyFiles
+    );
+    expect(clientParsed.language).toBe("Python");
+    expect(clientParsed.imports.map((i) => i.resolvedPath)).toEqual([
+      "httpx/_models.py",
+      "httpx/_auth.py",
+    ]);
+    expect(clientParsed.exports).toContain("Client");
+    expect(clientParsed.exports).toContain("AsyncClient");
+  });
+
+  it("ignores imports inside block and single-line comments", () => {
+    const commented = parseSourceFile(
+      "src/auth.ts",
+      `/* import { findUser } from "./user"; */\n// import { dbQuery } from "./database";\nexport const active = true;`,
+      fileSet
+    );
+    expect(commented.imports).toHaveLength(0);
+    expect(commented.exports).toEqual(["active"]);
+  });
+
+  it("resolves workspace @/ alias imports and CommonJS require() calls", () => {
+    const aliasParsed = parseSourceFile(
+      "src/main.ts",
+      `import { findUser } from "@/user";\nconst db = require("./database");`,
+      fileSet
+    );
+    expect(aliasParsed.imports.map((i) => i.resolvedPath)).toEqual([
+      "src/user.ts",
+      "src/database.ts",
+    ]);
+  });
 });

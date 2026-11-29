@@ -137,10 +137,35 @@ describe("Tracekit Express API Gateway Integration Tests", () => {
     expect(res.body.highlight_node_ids).toContain("src/auth/auth.service.ts");
   });
 
-  it("loads measured benchmark evaluation results on GET /api/benchmarks/latest", async () => {
+  it("loads measured real-repository benchmark evaluation results on GET /api/benchmarks/latest", async () => {
     const res = await invokeExpress("GET", "/api/benchmarks/latest");
     expect(res.status).toBe(200);
     expect(res.body.all_passed).toBe(true);
-    expect(res.body.summary_cards.parser_f1_pct).toBeGreaterThanOrEqual(95);
+    expect(Array.isArray(res.body.corpus_repositories)).toBe(true);
+    expect(res.body.corpus_repositories.length).toBe(5);
+    expect(Array.isArray(res.body.documented_failure_modes)).toBe(true);
+    expect(res.body.documented_failure_modes.length).toBeGreaterThan(0);
+    expect(res.body.summary_cards.parser_f1_pct).toBeGreaterThanOrEqual(88);
+    expect(res.body.summary_cards.parser_f1_pct).toBeLessThan(100);
+  });
+
+  it("blocks path traversal attempts on GET /api/repo/:id/file", async () => {
+    const res = await invokeExpress(
+      "GET",
+      `/api/repo/${DEMO_ID}/file?path=../../etc/passwd`
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it("supports module and language filtering on GET /api/repo/:id/graph", async () => {
+    const res = await invokeExpress(
+      "GET",
+      `/api/repo/${DEMO_ID}/graph?module=auth&language=TypeScript`
+    );
+    expect(res.status).toBe(200);
+    expect(res.body.nodes.length).toBeGreaterThan(0);
+    expect(
+      res.body.nodes.every((n: { module_id: string }) => n.module_id === "auth")
+    ).toBe(true);
   });
 });

@@ -49,4 +49,17 @@ describe("@tracekit/graph-engine graph construction and change-impact analysis",
     ]);
     expect(impact.impact_score).toBeGreaterThan(50);
   });
+
+  it("returns 0 affected dependents when a root entry point (src/main.ts) changes", () => {
+    const impact = analyzeChangeImpact(graph, "src/main.ts");
+    expect(impact.direct_dependents).toHaveLength(0);
+    expect(impact.transitive_dependents).toHaveLength(0);
+    expect(impact.impact_score).toBe(0);
+  });
+
+  it("handles unknown target IDs gracefully without throwing", () => {
+    const impact = analyzeChangeImpact(graph, "src/nonexistent.ts");
+    expect(impact.target_node).toBeNull();
+    expect(impact.all_affected_node_ids).toHaveLength(0);
+  });
 });
