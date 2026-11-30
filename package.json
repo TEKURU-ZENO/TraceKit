@@ -15,7 +15,7 @@
     "benchmarks:run": "python -m services.ai_service.benchmarks.run_benchmarks"
   },
   "dependencies": {
-    "next": "15.1.3",
+    "next": "^15.5.7",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
