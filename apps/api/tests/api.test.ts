@@ -1,5 +1,12 @@
+import os from "node:os";
+import path from "node:path";
+import fs from "node:fs";
 import { describe, it, expect } from "vitest";
 import { createApiApp } from "../src/index.js";
+import {
+  buildAndPersistKnowledgeInTypeScript,
+  answerQuestionInTypeScript,
+} from "../src/serverless-engine.js";
 import { PLATFORM_CONFIG } from "@tracekit/config";
 
 const app = createApiApp();
@@ -167,5 +174,45 @@ describe("Tracekit Express API Gateway Integration Tests", () => {
     expect(
       res.body.nodes.every((n: { module_id: string }) => n.module_id === "auth")
     ).toBe(true);
+  });
+
+  it("executes pure-TypeScript Vercel Serverless Engine knowledge synthesis and Q&A without Python", () => {
+    const tmpDir = path.join(
+      os.tmpdir(),
+      `tracekit_serverless_test_${Date.now()}`
+    );
+    try {
+      const files = {
+        "src/main.ts": 'import { authenticate } from "./auth";\napp.listen(3000);\n',
+        "src/auth.ts": 'import { queryDb } from "./db";\nexport function authenticate() { return queryDb(); }\n',
+        "src/db.ts": "export function queryDb() { return true; }\n",
+      };
+      const built = buildAndPersistKnowledgeInTypeScript({
+        storageRoot: tmpDir,
+        analysisId: "serverless-repo_abc1234",
+        repoId: "serverless-repo",
+        repoName: "serverless-repo",
+        sourceType: "github",
+        sourceUrlOrPath: "https://github.com/acme/serverless-repo",
+        branch: "main",
+        commitSha: "abc1234",
+        fileMap: files,
+      });
+      expect(built.analysis_id).toBe("serverless-repo_abc1234");
+
+      const qa = answerQuestionInTypeScript({
+        repoStoreDir: path.join(
+          tmpDir,
+          "RepositoryKnowledge",
+          "serverless-repo_abc1234"
+        ),
+        analysisId: "serverless-repo_abc1234",
+        question: "Where is authenticate implemented and what does it depend on?",
+      });
+      expect(qa.is_unanswerable).toBe(false);
+      expect((qa.citations as Array<{ file_path: string }>).length).toBeGreaterThan(0);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });
