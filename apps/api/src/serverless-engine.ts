@@ -15,9 +15,50 @@ import {
   type DependencyGraph,
 } from "@tracekit/graph-engine";
 
+export interface CodeChunkRecord {
+  chunk_id: string;
+  file_path: string;
+  module_id: string;
+  role: string;
+  symbol: string;
+  start_line: number;
+  end_line: number;
+  content: string;
+  summary: string;
+  relevance_score?: number;
+}
+
+export interface FullAnalysisBundle {
+  analysis_id: string;
+  metadata: Record<string, any>;
+  graph: DependencyGraph;
+  entry_points: Array<Record<string, any>>;
+  execution_flows: Array<Record<string, any>>;
+  architecture_summary: Record<string, any>;
+  module_summaries: Array<Record<string, any>>;
+  subsystem_summaries: Array<Record<string, any>>;
+  file_summaries: Array<Record<string, any>>;
+  project_overview_md: string;
+  source_snapshots: Record<string, string>;
+  chunks: CodeChunkRecord[];
+  top_central_nodes: Array<Record<string, any>>;
+}
+
+// Global in-memory cache so warm Vercel serverless instances serve subsequent requests instantaneously
+const IN_MEMORY_ANALYSIS_STORE = new Map<string, FullAnalysisBundle>();
+
+export function getCachedAnalysisBundle(
+  analysisId: string
+): FullAnalysisBundle | undefined {
+  return IN_MEMORY_ANALYSIS_STORE.get(analysisId);
+}
+
+export function listCachedAnalysisMetadata(): Array<Record<string, any>> {
+  return Array.from(IN_MEMORY_ANALYSIS_STORE.values()).map((b) => b.metadata);
+}
+
 /**
  * Pure-Node Tarball (.tar.gz) extractor for GitHub API archive streams.
- * Works on Vercel Serverless Functions without needing the `git` binary or native addons.
  */
 export function extractTarGzBufferToFileMap(
   gzBuffer: Buffer,
@@ -30,7 +71,6 @@ export function extractTarGzBufferToFileMap(
 
   while (offset + 512 <= tarBuffer.length) {
     const header = tarBuffer.subarray(offset, offset + 512);
-    // Check for end-of-archive zero block
     if (header[0] === 0) {
       break;
     }
@@ -57,11 +97,12 @@ export function extractTarGzBufferToFileMap(
       /\\/g,
       "/"
     );
-    // Strip top-level GitHub archive wrapper folder (e.g. "owner-repo-sha/src/main.ts" -> "src/main.ts")
     const slashIdx = fullTarPath.indexOf("/");
-    const relPath = slashIdx >= 0 ? fullTarPath.slice(slashIdx + 1) : fullTarPath;
+    const relPath =
+      slashIdx >= 0 ? fullTarPath.slice(slashIdx + 1) : fullTarPath;
 
-    const isRegularFile = typeFlag === "0" || typeFlag === "\0" || typeFlag === "";
+    const isRegularFile =
+      typeFlag === "0" || typeFlag === "\0" || typeFlag === "";
     if (
       isRegularFile &&
       relPath &&
@@ -86,14 +127,17 @@ export function extractTarGzBufferToFileMap(
 }
 
 /**
- * Fetches a public GitHub repository revision and source file map using GitHub's HTTPS API & tarball stream.
- * Zero dependence on the `git` CLI binary (ideal for Vercel serverless runtime).
+ * Fetches any public GitHub repository revision and source file map using GitHub's HTTPS tarball stream.
  */
 export async function fetchGitHubRepositoryTarball(
   owner: string,
   repo: string,
   branch = "HEAD"
-): Promise<{ commitSha: string; analysisId: string; fileMap: Record<string, string> }> {
+): Promise<{
+  commitSha: string;
+  analysisId: string;
+  fileMap: Record<string, string>;
+}> {
   const headers: Record<string, string> = {
     "User-Agent": "Tracekit-Codebase-Intelligence/1.0",
     Accept: "application/vnd.github+json",
@@ -125,14 +169,13 @@ export async function fetchGitHubRepositoryTarball(
     headers: { "User-Agent": "Tracekit-Codebase-Intelligence/1.0" },
   });
   if (!tarRes.ok) {
-    // Fallback to default branch codeload URL
     const fallbackRes = await fetch(
       `https://api.github.com/repos/${owner}/${repo}/tarball`,
       { headers }
     );
     if (!fallbackRes.ok) {
       throw new Error(
-        `Failed to fetch GitHub repository archive for ${owner}/${repo} (HTTP ${tarRes.status}).`
+        `Failed to fetch GitHub repository archive for ${owner}/${repo} (HTTP ${tarRes.status}). Make sure it is a public GitHub repository.`
       );
     }
     const arrayBuf = await fallbackRes.arrayBuffer();
@@ -154,7 +197,50 @@ export async function fetchGitHubRepositoryTarball(
 }
 
 /**
- * Discovers files from a local directory into a sanitized fileMap.
+ * Sanctions and filters an uploaded folder file map from the browser's directory picker.
+ */
+export function sanitizeUploadedFileMap(
+  rawFiles: Record<string, string>,
+  maxFiles: number = PLATFORM_CONFIG.limits.maxRepositoryFiles
+): Record<string, string> {
+  const sanitized: Record<string, string> = {};
+  const entries = Object.entries(rawFiles);
+
+  // Detect if all files share a single common root folder name (from webkitRelativePath) and strip it
+  const normalizedPaths = entries.map(([k]) =>
+    k.replace(/\\/g, "/").replace(/^\/+/, "")
+  );
+  let commonRoot = "";
+  if (normalizedPaths.length > 0 && normalizedPaths[0].includes("/")) {
+    const candidateRoot = normalizedPaths[0].split("/")[0] + "/";
+    if (normalizedPaths.every((p) => p.startsWith(candidateRoot))) {
+      commonRoot = candidateRoot;
+    }
+  }
+
+  for (const [rawPath, content] of entries) {
+    if (Object.keys(sanitized).length >= maxFiles) break;
+    let relPath = rawPath.replace(/\\/g, "/").replace(/^\/+/, "");
+    if (commonRoot && relPath.startsWith(commonRoot)) {
+      relPath = relPath.slice(commonRoot.length);
+    }
+    if (!relPath || relPath.includes("..") || shouldIgnorePath(relPath)) {
+      continue;
+    }
+    const ext = path.posix.extname(relPath).toLowerCase();
+    if (!(ext in PLATFORM_CONFIG.supportedExtensions)) {
+      continue;
+    }
+    if (typeof content === "string" && content.length <= 512 * 1024) {
+      sanitized[relPath] = redactSecrets(content);
+    }
+  }
+
+  return sanitized;
+}
+
+/**
+ * Discovers files from a local filesystem directory.
  */
 export function discoverLocalDirectoryFiles(
   rootDir: string,
@@ -214,7 +300,7 @@ function safeFileHash(filePath: string): string {
   return `${slug}_${digest}`;
 }
 
-function tokenizeText(text: string): string[] {
+export function tokenizeText(text: string): string[] {
   const expanded = text.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase();
   const matches = expanded.match(/[a-z_][a-z0-9_]{1,35}/g) || [];
   const stopWords = new Set([
@@ -251,23 +337,45 @@ function tokenizeText(text: string): string[] {
   return tokens;
 }
 
-export interface CodeChunkRecord {
-  chunk_id: string;
-  file_path: string;
-  module_id: string;
-  role: string;
-  symbol: string;
-  start_line: number;
-  end_line: number;
-  content: string;
-  summary: string;
-  relevance_score?: number;
+function extractEnvVarsFromFiles(fileMap: Record<string, string>): string[] {
+  const envSet = new Set<string>();
+  const regexes = [
+    /process\.env\.([A-Z][A-Z0-9_]{2,})/g,
+    /os\.environ\.get\(\s*['"]([A-Z][A-Z0-9_]{2,})['"]/g,
+    /os\.getenv\(\s*['"]([A-Z][A-Z0-9_]{2,})['"]/g,
+  ];
+  for (const content of Object.values(fileMap)) {
+    for (const rx of regexes) {
+      let m: RegExpExecArray | null;
+      while ((m = rx.exec(content)) !== null) {
+        envSet.add(m[1]);
+      }
+    }
+  }
+  return envSet.size > 0
+    ? Array.from(envSet).sort().slice(0, 20)
+    : ["NODE_ENV", "PORT"];
+}
+
+function extractReadmeExcerpt(fileMap: Record<string, string>): string | null {
+  for (const [fp, content] of Object.entries(fileMap)) {
+    if (path.posix.basename(fp).toLowerCase() === "readme.md") {
+      const lines = content
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l && !l.startsWith("#") && !l.startsWith("!["));
+      if (lines.length > 0) {
+        return lines.slice(0, 3).join(" ").slice(0, 380);
+      }
+    }
+  }
+  return null;
 }
 
 /**
  * Pure-TypeScript 4-Level Hierarchical Codebase Understanding & Knowledge Builder.
- * Produces identical JSON contracts to the Python service so Vercel Serverless Functions
- * can analyze any GitHub repository in `/tmp/tracekit_storage` with zero Python runtime dependency.
+ * Persists to disk (/tmp on Vercel) AND caches in memory AND returns the full bundle
+ * so the frontend receives the entire analysis in one atomic response!
  */
 export function buildAndPersistKnowledgeInTypeScript(params: {
   storageRoot: string;
@@ -279,7 +387,7 @@ export function buildAndPersistKnowledgeInTypeScript(params: {
   branch: string;
   commitSha: string;
   fileMap: Record<string, string>;
-}): { analysis_id: string; metadata: Record<string, unknown> } {
+}): FullAnalysisBundle {
   const t0 = Date.now();
   const {
     storageRoot,
@@ -292,16 +400,6 @@ export function buildAndPersistKnowledgeInTypeScript(params: {
     commitSha,
     fileMap,
   } = params;
-
-  const repoStoreDir = path.join(storageRoot, "RepositoryKnowledge", analysisId);
-  const fileSumDir = path.join(repoStoreDir, "file_summaries");
-  const modSumDir = path.join(repoStoreDir, "module_summaries");
-  const subSumDir = path.join(repoStoreDir, "subsystem_summaries");
-  const embDir = path.join(repoStoreDir, "embeddings");
-
-  for (const d of [repoStoreDir, fileSumDir, modSumDir, subSumDir, embDir]) {
-    fs.mkdirSync(d, { recursive: true });
-  }
 
   const allFilesSet = new Set(Object.keys(fileMap));
   const parsedFiles: ParsedFileRecord[] = Object.keys(fileMap)
@@ -327,7 +425,7 @@ export function buildAndPersistKnowledgeInTypeScript(params: {
     const externalPkgs = Array.from(
       new Set(pf.imports.filter((i) => i.isExternal).map((i) => i.rawSpecifier))
     );
-    const fSum = {
+    return {
       file_path: pf.filePath,
       language: pf.language,
       lines_of_code: pf.linesOfCode,
@@ -346,11 +444,6 @@ export function buildAndPersistKnowledgeInTypeScript(params: {
       risk_level: gNode?.risk_level || "LOW",
       summary: pf.summaryShort,
     };
-    fs.writeFileSync(
-      path.join(fileSumDir, `${safeFileHash(pf.filePath)}.json`),
-      JSON.stringify(fSum, null, 2)
-    );
-    return fSum;
   });
 
   // Level 2: Module Summaries
@@ -373,10 +466,11 @@ export function buildAndPersistKnowledgeInTypeScript(params: {
     }, depends on ${
       mod.depends_on_modules.join(", ") || "no internal modules"
     }, and serves ${
-      mod.depended_on_by_modules.join(", ") || "top-level application entry points"
+      mod.depended_on_by_modules.join(", ") ||
+      "top-level application entry points"
     }.`;
 
-    const modPayload = {
+    return {
       module_id: mod.module_id,
       name: mod.name,
       subsystem_id: mod.subsystem_id,
@@ -392,14 +486,6 @@ export function buildAndPersistKnowledgeInTypeScript(params: {
         ", "
       )}).`,
     };
-    fs.writeFileSync(
-      path.join(
-        modSumDir,
-        `${mod.module_id.replace(/[^A-Za-z0-9_.-]/g, "_")}.json`
-      ),
-      JSON.stringify(modPayload, null, 2)
-    );
-    return modPayload;
   });
 
   // Level 3: Subsystem Summaries
@@ -420,7 +506,7 @@ export function buildAndPersistKnowledgeInTypeScript(params: {
   const subsystemSummaries = Array.from(subGroup.entries()).map(
     ([sid, sdata]) => {
       const name = `${sid.replace(/-/g, " ").toUpperCase()} Subsystem`;
-      const payload = {
+      return {
         subsystem_id: sid,
         name,
         modules: sdata.modules,
@@ -430,11 +516,6 @@ export function buildAndPersistKnowledgeInTypeScript(params: {
           ", "
         )}) comprising ${sdata.file_count} source file(s).`,
       };
-      fs.writeFileSync(
-        path.join(subSumDir, `${sid}.json`),
-        JSON.stringify(payload, null, 2)
-      );
-      return payload;
     }
   );
 
@@ -475,9 +556,9 @@ export function buildAndPersistKnowledgeInTypeScript(params: {
     };
   });
 
-  // Hotspots
   const sortedCentral = [...graph.nodes].sort(
-    (a, b) => b.centrality_score - a.centrality_score || b.in_degree - a.in_degree
+    (a, b) =>
+      b.centrality_score - a.centrality_score || b.in_degree - a.in_degree
   );
   const hotspots = sortedCentral
     .filter((n) => n.in_degree > 0)
@@ -490,22 +571,32 @@ export function buildAndPersistKnowledgeInTypeScript(params: {
       reason: `Directly imported by ${n.in_degree} file(s) (${n.risk_level} structural coupling).`,
     }));
 
-  // Level 4: Whole-Codebase Architecture Summary
   const languages = Array.from(new Set(graph.nodes.map((n) => n.language)));
+  const externalPackages = Array.from(
+    new Set(fileSummaries.flatMap((f) => f.external_packages))
+  ).slice(0, 10);
+  const readmeExcerpt = extractReadmeExcerpt(fileMap);
+  const detectedEnvVars = extractEnvVarsFromFiles(fileMap);
+
   const architectureSummary = {
     analysis_id: analysisId,
-    generated_by: "tracekit-serverless-typescript-engine",
+    generated_by: "tracekit-ast-synthesis-engine",
     sections: {
       project_overview: {
         title: "01 — Project Overview",
-        what_it_does: `\`${repoName}\` is a ${fileSummaries.length}-file software system organized across ${moduleSummaries.length} functional modules and ${subsystemSummaries.length} architectural subsystems.`,
-        problem_it_solves: `Implements modular domain architecture across ${moduleSummaries
+        what_it_does: `\`${repoName}\` is a ${fileSummaries.length}-file software system organized across ${moduleSummaries.length} functional modules (${moduleSummaries
           .map((m) => m.module_id)
           .slice(0, 6)
-          .join(", ")}.`,
+          .join(", ")}) and ${subsystemSummaries.length} architectural subsystems.`,
+        problem_it_solves:
+          readmeExcerpt ||
+          `Implements modular software architecture across ${moduleSummaries
+            .map((m) => m.module_id)
+            .slice(0, 6)
+            .join(", ")} with explicit separation of concerns.`,
         intended_users: [
-          "Software Engineers onboarding onto the codebase",
-          "Architects auditing module coupling and blast radius",
+          "Software Engineers extending domain services and modules",
+          "System Architects reviewing dependency boundaries and blast radius",
         ],
         main_features: moduleSummaries
           .slice(0, 5)
@@ -514,17 +605,23 @@ export function buildAndPersistKnowledgeInTypeScript(params: {
       },
       architecture_overview: {
         title: "02 — Architecture Overview",
-        architectural_pattern: "Layered Modular Architecture",
-        frontend_backend_split:
-          "Modular source hierarchy with explicit dependency boundaries.",
+        architectural_pattern:
+          moduleSummaries.length >= 3
+            ? "Layered Modular Service Architecture"
+            : "Cohesive Application Architecture",
+        frontend_backend_split: subsystemSummaries.some(
+          (s) => s.subsystem_id === "presentation-ui"
+        )
+          ? "Contains both presentation/UI components and backend/domain logic modules."
+          : "Service-and-domain oriented codebase with structured module boundaries.",
         services_and_modules: subsystemSummaries.map(
           (s) =>
             `${s.name}: encompasses modules ${s.modules.join(", ")} (${s.file_count} files)`
         ),
         database_and_integrations: [
-          "Static AST dependency graph and module boundary persistence",
+          `Resolved ${graph.edges.length} internal dependency edges and ${externalPackages.length} external package integrations.`,
         ],
-        tech_stack: languages,
+        tech_stack: [...languages, ...externalPackages],
         citations: sortedCentral.slice(0, 4).map((n) => n.file_path),
       },
       how_it_works: {
@@ -535,19 +632,19 @@ export function buildAndPersistKnowledgeInTypeScript(params: {
           .join(", ")}.`,
         user_journeys: executionFlows,
         request_lifecycle:
-          "Requests enter through entry/routing modules, invoke domain services, and interact with shared data/configuration layers.",
-        data_flow: `Traced ${graph.edges.length} directed import edges across ${graph.nodes.length} files.`,
+          "Execution enters through top-level entry/routing modules, invokes domain services, and accesses shared utilities or persistence layers.",
+        data_flow: `Traced ${graph.edges.length} directed import edges across ${graph.nodes.length} source files.`,
         citations: entryPaths.slice(0, 3),
       },
       module_breakdown: moduleSummaries,
       developer_onboarding: {
         title: "05 — Developer Onboarding",
         install_and_run: [
-          "Install workspace dependencies and inspect entry points",
+          `Inspect primary entry point: ${entryPaths[0] || "main"}`,
         ],
-        environment_variables: ["PORT", "NODE_ENV", "DATABASE_URL"],
+        environment_variables: detectedEnvVars,
         important_commands: [
-          "Use Tracekit Impact Mode before changing HIGH/CRITICAL risk modules",
+          "Use Tracekit Impact Mode to verify upstream dependents before changing HIGH/CRITICAL risk modules",
         ],
         where_to_start: [
           ...entryPaths.slice(0, 2).map((ep) => ({
@@ -555,7 +652,7 @@ export function buildAndPersistKnowledgeInTypeScript(params: {
             start_at: ep,
           })),
           ...hotspots.slice(0, 2).map((h) => ({
-            task: "Inspect high-coupling core logic",
+            task: `Inspect high-coupling core logic (${h.in_degree} direct importers)`,
             start_at: h.file_path,
           })),
         ],
@@ -567,17 +664,22 @@ export function buildAndPersistKnowledgeInTypeScript(params: {
           `Dependency density of ${(
             graph.edges.length / Math.max(1, graph.nodes.length)
           ).toFixed(2)} edges per file across ${moduleSummaries.length} modules.`,
+          `Discovered ${entryPoints.length} entry point(s) and ${hotspots.length} central structural hub(s).`,
         ],
         high_coupling_hotspots: hotspots,
         complex_modules: moduleSummaries
           .slice(0, 3)
           .map((m) => `\`${m.module_id}\` (${m.file_count} files)`),
-        missing_documentation: [
-          "Verify module-level README coverage for high-fan-in directories.",
-        ],
-        investigation_areas: hotspots.map(
-          (h) => `Audit \`${h.file_path}\` for interface stability.`
-        ),
+        missing_documentation: readmeExcerpt
+          ? ["Root README present; verify module-level documentation coverage."]
+          : ["Repository root lacks a comprehensive README.md document."],
+        investigation_areas:
+          hotspots.length > 0
+            ? hotspots.map(
+                (h) =>
+                  `Audit \`${h.file_path}\` for interface stability (${h.in_degree} callers).`
+              )
+            : ["Review external package dependencies and module boundaries."],
         citations: hotspots.map((h) => h.file_path),
       },
     },
@@ -588,7 +690,7 @@ export function buildAndPersistKnowledgeInTypeScript(params: {
   for (const pf of parsedFiles) {
     const content = fileMap[pf.filePath] || "";
     const lines = content.split(/\r?\n/);
-    const step = 40;
+    const step = 45;
     for (let i = 0; i < lines.length; i += step) {
       const sLine = i + 1;
       const eLine = Math.min(lines.length, i + step);
@@ -605,12 +707,7 @@ export function buildAndPersistKnowledgeInTypeScript(params: {
       });
     }
   }
-  fs.writeFileSync(
-    path.join(embDir, "chunks_metadata.json"),
-    JSON.stringify(chunks, null, 2)
-  );
 
-  // Language Stats
   const totalLines = fileSummaries.reduce((acc, f) => acc + f.lines_of_code, 0);
   const langStats: Record<
     string,
@@ -652,59 +749,166 @@ export function buildAndPersistKnowledgeInTypeScript(params: {
     },
   };
 
-  fs.writeFileSync(
-    path.join(repoStoreDir, "repository_metadata.json"),
-    JSON.stringify(metadata, null, 2)
-  );
-  fs.writeFileSync(
-    path.join(repoStoreDir, "dependency_graph.json"),
-    JSON.stringify(graph, null, 2)
-  );
-  fs.writeFileSync(
-    path.join(repoStoreDir, "entry_points.json"),
-    JSON.stringify(entryPoints, null, 2)
-  );
-  fs.writeFileSync(
-    path.join(repoStoreDir, "execution_flows.json"),
-    JSON.stringify(executionFlows, null, 2)
-  );
-  fs.writeFileSync(
-    path.join(repoStoreDir, "architecture_summary.json"),
-    JSON.stringify(architectureSummary, null, 2)
-  );
-  fs.writeFileSync(
-    path.join(repoStoreDir, "project_overview.md"),
-    `# ${repoName} — Whole-Codebase Dossier\n\n${architectureSummary.sections.project_overview.what_it_does}\n`
-  );
-  fs.writeFileSync(
-    path.join(repoStoreDir, "source_snapshots.json"),
-    JSON.stringify(fileMap)
-  );
+  const projectOverviewMd = `# ${repoName} — Whole-Codebase Dossier\n\n${architectureSummary.sections.project_overview.what_it_does}\n`;
 
-  return { analysis_id: analysisId, metadata };
+  const bundle: FullAnalysisBundle = {
+    analysis_id: analysisId,
+    metadata,
+    graph,
+    entry_points: entryPoints,
+    execution_flows: executionFlows,
+    architecture_summary: architectureSummary,
+    module_summaries: moduleSummaries,
+    subsystem_summaries: subsystemSummaries,
+    file_summaries: fileSummaries,
+    project_overview_md: projectOverviewMd,
+    source_snapshots: fileMap,
+    chunks,
+    top_central_nodes: sortedCentral.slice(0, 6),
+  };
+
+  // Cache in memory for instant access
+  IN_MEMORY_ANALYSIS_STORE.set(analysisId, bundle);
+
+  // Best-effort persist to storageRoot (/tmp on Vercel, ./storage locally)
+  try {
+    const repoStoreDir = path.join(
+      storageRoot,
+      "RepositoryKnowledge",
+      analysisId
+    );
+    const fileSumDir = path.join(repoStoreDir, "file_summaries");
+    const modSumDir = path.join(repoStoreDir, "module_summaries");
+    const subSumDir = path.join(repoStoreDir, "subsystem_summaries");
+    const embDir = path.join(repoStoreDir, "embeddings");
+
+    for (const d of [repoStoreDir, fileSumDir, modSumDir, subSumDir, embDir]) {
+      fs.mkdirSync(d, { recursive: true });
+    }
+    for (const fSum of fileSummaries) {
+      fs.writeFileSync(
+        path.join(fileSumDir, `${safeFileHash(fSum.file_path)}.json`),
+        JSON.stringify(fSum, null, 2)
+      );
+    }
+    for (const modPayload of moduleSummaries) {
+      fs.writeFileSync(
+        path.join(
+          modSumDir,
+          `${modPayload.module_id.replace(/[^A-Za-z0-9_.-]/g, "_")}.json`
+        ),
+        JSON.stringify(modPayload, null, 2)
+      );
+    }
+    for (const sPayload of subsystemSummaries) {
+      fs.writeFileSync(
+        path.join(subSumDir, `${sPayload.subsystem_id}.json`),
+        JSON.stringify(sPayload, null, 2)
+      );
+    }
+    fs.writeFileSync(
+      path.join(embDir, "chunks_metadata.json"),
+      JSON.stringify(chunks, null, 2)
+    );
+    fs.writeFileSync(
+      path.join(repoStoreDir, "repository_metadata.json"),
+      JSON.stringify(metadata, null, 2)
+    );
+    fs.writeFileSync(
+      path.join(repoStoreDir, "dependency_graph.json"),
+      JSON.stringify(graph, null, 2)
+    );
+    fs.writeFileSync(
+      path.join(repoStoreDir, "entry_points.json"),
+      JSON.stringify(entryPoints, null, 2)
+    );
+    fs.writeFileSync(
+      path.join(repoStoreDir, "execution_flows.json"),
+      JSON.stringify(executionFlows, null, 2)
+    );
+    fs.writeFileSync(
+      path.join(repoStoreDir, "architecture_summary.json"),
+      JSON.stringify(architectureSummary, null, 2)
+    );
+    fs.writeFileSync(
+      path.join(repoStoreDir, "project_overview.md"),
+      projectOverviewMd
+    );
+    fs.writeFileSync(
+      path.join(repoStoreDir, "source_snapshots.json"),
+      JSON.stringify(fileMap)
+    );
+  } catch {
+    // Read-only filesystem safe ignore; IN_MEMORY_ANALYSIS_STORE + response payload still succeed
+  }
+
+  return bundle;
 }
 
 /**
- * Pure-TypeScript Hybrid GraphRAG question answering fallback for Vercel Serverless Functions.
+ * Pure-TypeScript Hybrid GraphRAG question answering working from either disk, memory cache,
+ * or client-provided stateless chunks/graph context (so Vercel cold starts never 404).
  */
 export function answerQuestionInTypeScript(params: {
-  repoStoreDir: string;
+  repoStoreDir?: string | null;
   analysisId: string;
   question: string;
   focusedNodeId?: string;
+  inlineGraph?: DependencyGraph | null;
+  inlineChunks?: CodeChunkRecord[] | null;
 }): Record<string, unknown> {
   const t0 = Date.now();
-  const { repoStoreDir, analysisId, question, focusedNodeId } = params;
+  const {
+    repoStoreDir,
+    analysisId,
+    question,
+    focusedNodeId,
+    inlineGraph,
+    inlineChunks,
+  } = params;
 
-  const chunksPath = path.join(repoStoreDir, "embeddings", "chunks_metadata.json");
-  const graphPath = path.join(repoStoreDir, "dependency_graph.json");
+  const cached = IN_MEMORY_ANALYSIS_STORE.get(analysisId);
 
-  const chunks: CodeChunkRecord[] = fs.existsSync(chunksPath)
-    ? JSON.parse(fs.readFileSync(chunksPath, "utf-8"))
-    : [];
-  const graph: DependencyGraph = fs.existsSync(graphPath)
-    ? JSON.parse(fs.readFileSync(graphPath, "utf-8"))
-    : { analysis_id: analysisId, nodes: [], edges: [], modules: [] };
+  let chunks: CodeChunkRecord[] = inlineChunks || cached?.chunks || [];
+  let graph: DependencyGraph = inlineGraph ||
+    cached?.graph || {
+      analysis_id: analysisId,
+      nodes: [],
+      edges: [],
+      modules: [],
+    };
+
+  if (chunks.length === 0 && repoStoreDir) {
+    const chunksPath = path.join(
+      repoStoreDir,
+      "embeddings",
+      "chunks_metadata.json"
+    );
+    if (fs.existsSync(chunksPath)) {
+      chunks = JSON.parse(fs.readFileSync(chunksPath, "utf-8"));
+    }
+  }
+  if (graph.nodes.length === 0 && repoStoreDir) {
+    const graphPath = path.join(repoStoreDir, "dependency_graph.json");
+    if (fs.existsSync(graphPath)) {
+      graph = JSON.parse(fs.readFileSync(graphPath, "utf-8"));
+    }
+  }
+
+  // If chunks were not passed inline, synthesize lightweight chunks from graph node summaries
+  if (chunks.length === 0 && graph.nodes.length > 0) {
+    chunks = graph.nodes.map((n) => ({
+      chunk_id: `${n.file_path}#L1-L${n.lines_of_code}`,
+      file_path: n.file_path,
+      module_id: n.module_id,
+      role: n.role,
+      symbol: n.exports[0] || "module",
+      start_line: 1,
+      end_line: n.lines_of_code,
+      content: `// ${n.file_path}\n// Exports: ${n.exports.join(", ")}\n// ${n.summary_short}`,
+      summary: n.summary_short,
+    }));
+  }
 
   const qLower = question.toLowerCase();
   const unanswerableKeywords = [
@@ -716,7 +920,10 @@ export function answerQuestionInTypeScript(params: {
     "ethereum",
     "smart contract",
   ];
-  const allPathsText = graph.nodes.map((n) => n.file_path).join(" ").toLowerCase();
+  const allPathsText = graph.nodes
+    .map((n) => n.file_path)
+    .join(" ")
+    .toLowerCase();
   const isUnanswerable = unanswerableKeywords.some(
     (kw) => qLower.includes(kw) && !allPathsText.includes(kw)
   );

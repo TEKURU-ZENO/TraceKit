@@ -1,11 +1,8 @@
-import { execFile } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { promisify } from "node:util";
 import express, { type Express, type Request, type Response } from "express";
 import cors from "cors";
-import { simpleGit } from "simple-git";
 import { z } from "zod";
 import { PLATFORM_CONFIG } from "@tracekit/config";
 import {
@@ -13,15 +10,20 @@ import {
   createAnalysisId,
   isPathInsideRoot,
 } from "@tracekit/utils";
-import { analyzeChangeImpact, type DependencyGraph } from "@tracekit/graph-engine";
+import {
+  analyzeChangeImpact,
+  type DependencyGraph,
+} from "@tracekit/graph-engine";
 import {
   fetchGitHubRepositoryTarball,
   discoverLocalDirectoryFiles,
+  sanitizeUploadedFileMap,
   buildAndPersistKnowledgeInTypeScript,
   answerQuestionInTypeScript,
+  getCachedAnalysisBundle,
+  listCachedAnalysisMetadata,
+  type CodeChunkRecord,
 } from "./serverless-engine.js";
-
-const execFileAsync = promisify(execFile);
 
 function resolveWorkspaceRoot(): string {
   if (process.env.TRACEKIT_WORKSPACE_ROOT) {
@@ -53,26 +55,27 @@ const WRITABLE_STORAGE_ROOT = IS_SERVERLESS
   ? path.join(os.tmpdir(), "tracekit_storage")
   : BUNDLED_STORAGE_ROOT;
 
-const AI_SERVICE_URL = (
-  process.env.AI_SERVICE_URL || "http://127.0.0.1:8000"
-).replace(/\/$/, "");
-
 const AnalyzeRequestSchema = z.object({
-  source_type: z.enum(["github", "local", "demo"]),
+  source_type: z.enum(["github", "upload", "local", "demo"]),
   url: z.string().optional(),
   local_path: z.string().optional(),
   branch: z.string().optional().default("main"),
+  folder_name: z.string().optional(),
+  uploaded_files: z.record(z.string(), z.string()).optional(),
 });
 
 const ImpactRequestSchema = z.object({
   target_id: z.string().min(1),
   max_depth: z.number().int().min(1).max(30).optional().default(15),
+  inline_graph: z.any().optional(),
 });
 
 const ChatRequestSchema = z.object({
   question: z.string().min(2).max(2000),
   focused_node_id: z.string().optional(),
   mode: z.enum(["qa", "onboarding", "impact"]).optional().default("qa"),
+  inline_graph: z.any().optional(),
+  inline_chunks: z.any().optional(),
 });
 
 function getRepoStorageDir(analysisId: string): string | null {
@@ -108,218 +111,58 @@ function readJsonDirectory<T>(dirPath: string): T[] {
     );
 }
 
-/**
- * Invokes the Python AI service over HTTP, or local Python CLI if available,
- * and falls back seamlessly to the Pure-TypeScript Serverless Intelligence Engine on Vercel.
- */
-async function callIntelligenceEngine(
-  action: "analyze" | "chat" | "benchmarks_run" | "ensure_init",
-  payload: Record<string, unknown> = {}
-): Promise<unknown> {
-  // 1. Try standalone FastAPI HTTP service if configured
-  if (!IS_SERVERLESS || process.env.AI_SERVICE_URL) {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 900);
-      let endpoint = "/health";
-      let method = "POST";
-      if (action === "analyze") endpoint = "/analyze";
-      else if (action === "chat") endpoint = `/repo/${payload.analysis_id}/chat`;
-      else if (action === "benchmarks_run") endpoint = "/benchmarks/run";
-      else if (action === "ensure_init") {
-        endpoint = "/repositories";
-        method = "GET";
-      }
-
-      const res = await fetch(`${AI_SERVICE_URL}${endpoint}`, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: method === "POST" ? JSON.stringify(payload) : undefined,
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
-      if (res.ok) {
-        return await res.json();
-      }
-    } catch {
-      // Proceed to local Python or Pure-TS Serverless Engine
-    }
-  }
-
-  // 2. Try local Python CLI bridge when running locally outside Vercel
-  if (!IS_SERVERLESS) {
-    try {
-      const pyScript = `
-import json, os, sys
-os.environ["TRACEKIT_STORAGE_DIR"] = sys.argv[1]
-action = sys.argv[2]
-payload = json.loads(sys.argv[3])
-
-from services.ai_service.main import ensure_demo_and_benchmarks_initialized
-from services.ai_service.parser import discover_repository_files
-from services.ai_service.understanding import build_and_persist_repository_knowledge
-from services.ai_service.understanding.demo_repository import DEMO_REPOSITORY_FILES
-from services.ai_service.retrieval import answer_repository_question
-from services.ai_service.benchmarks import run_full_benchmark_suite
-
-storage_dir = sys.argv[1]
-
-if action == "ensure_init":
-    ensure_demo_and_benchmarks_initialized()
-    print(json.dumps({"status": "ok"}))
-elif action == "analyze":
-    if payload.get("source_type") == "demo":
-        file_map = DEMO_REPOSITORY_FILES
-    elif payload.get("files_override"):
-        file_map = payload["files_override"]
-    else:
-        file_map = discover_repository_files(payload["directory_path"])
-    if not file_map:
-        raise RuntimeError("No supported source files discovered in target repository.")
-    res = build_and_persist_repository_knowledge(
-        storage_root=storage_dir,
-        analysis_id=payload["analysis_id"],
-        repo_id=payload["repo_id"],
-        repo_name=payload["name"],
-        source_type=payload["source_type"],
-        source_url_or_path=payload["source_url_or_path"],
-        branch=payload.get("branch", "main"),
-        commit_sha=payload.get("commit_sha", "head"),
-        file_map=file_map,
-    )
-    print(json.dumps({"analysis_id": res["analysis_id"], "metadata": res["metadata"]}))
-elif action == "chat":
-    res = answer_repository_question(
-        storage_root=storage_dir,
-        analysis_id=payload["analysis_id"],
-        question=payload["question"],
-        focused_node_id=payload.get("focused_node_id"),
-    )
-    print(json.dumps(res))
-elif action == "benchmarks_run":
-    res = run_full_benchmark_suite(storage_dir)
-    print(json.dumps(res))
-`;
-
-      const { stdout } = await execFileAsync(
-        "python",
-        ["-c", pyScript, WRITABLE_STORAGE_ROOT, action, JSON.stringify(payload)],
-        { cwd: WORKSPACE_ROOT, timeout: 60_000, maxBuffer: 15 * 1024 * 1024 }
-      );
-      const lines = stdout.trim().split(/\r?\n/);
-      const lastJsonLine = lines[lines.length - 1] || "{}";
-      return JSON.parse(lastJsonLine);
-    } catch {
-      // Fallback to Pure-TypeScript Serverless Engine
-    }
-  }
-
-  // 3. Pure-TypeScript Serverless Engine (Vercel & Zero-Python Environments)
-  if (action === "ensure_init") {
-    return { status: "ok" };
-  }
-
-  if (action === "analyze") {
-    if (payload.source_type === "demo") {
-      const demoDir = getRepoStorageDir(PLATFORM_CONFIG.defaultDemoAnalysisId);
-      if (demoDir) {
-        return {
-          analysis_id: PLATFORM_CONFIG.defaultDemoAnalysisId,
-          metadata: readJsonFile(
-            path.join(demoDir, "repository_metadata.json"),
-            {}
-          ),
-        };
-      }
-    }
-    const fileMap =
-      (payload.files_override as Record<string, string>) ||
-      discoverLocalDirectoryFiles(String(payload.directory_path));
-    if (!fileMap || Object.keys(fileMap).length === 0) {
-      throw new Error("No supported source files discovered in target repository.");
-    }
-    return buildAndPersistKnowledgeInTypeScript({
-      storageRoot: WRITABLE_STORAGE_ROOT,
-      analysisId: String(payload.analysis_id),
-      repoId: String(payload.repo_id),
-      repoName: String(payload.name),
-      sourceType: String(payload.source_type),
-      sourceUrlOrPath: String(payload.source_url_or_path),
-      branch: String(payload.branch || "main"),
-      commitSha: String(payload.commit_sha || "head"),
-      fileMap,
-    });
-  }
-
-  if (action === "chat") {
-    const dir = getRepoStorageDir(String(payload.analysis_id));
-    if (!dir) {
-      throw new Error(`Repository analysis '${payload.analysis_id}' not found.`);
-    }
-    return answerQuestionInTypeScript({
-      repoStoreDir: dir,
-      analysisId: String(payload.analysis_id),
-      question: String(payload.question),
-      focusedNodeId: payload.focused_node_id
-        ? String(payload.focused_node_id)
-        : undefined,
-    });
-  }
-
-  if (action === "benchmarks_run") {
-    for (const root of [WRITABLE_STORAGE_ROOT, BUNDLED_STORAGE_ROOT]) {
-      const benchFile = path.join(root, "benchmarks", "latest_report.json");
-      if (fs.existsSync(benchFile)) {
-        return readJsonFile(benchFile, {});
-      }
-    }
-    return {};
-  }
-
-  return {};
-}
-
 export function createApiApp(): Express {
   const app = express();
   app.use(cors());
-  app.use(express.json({ limit: "4mb" }));
+  // Allow up to 15MB payload for direct browser folder uploads
+  app.use(express.json({ limit: "15mb" }));
 
   // 1. Health Check
-  app.get("/api/health", async (_req: Request, res: Response) => {
+  app.get("/api/health", (_req: Request, res: Response) => {
     res.json({
       status: "ok",
       gateway: "tracekit-express-api",
-      runtime_mode: IS_SERVERLESS ? "vercel-serverless" : "hybrid-node-python",
+      runtime_mode: IS_SERVERLESS
+        ? "vercel-serverless-stateless"
+        : "local-node",
       storage_root: WRITABLE_STORAGE_ROOT,
-      bundled_storage_root: BUNDLED_STORAGE_ROOT,
-      demo_analysis_id: PLATFORM_CONFIG.defaultDemoAnalysisId,
     });
   });
 
-  // 2. List All Analyzed Repository Revisions (Merging Bundled + Writable /tmp Store)
-  app.get("/api/repo/list", async (_req: Request, res: Response) => {
+  // 2. List All Analyzed Repository Revisions (Strict Real Repos Only — No Synthetic Demo)
+  app.get("/api/repo/list", (_req: Request, res: Response) => {
     try {
-      const demoDir = getRepoStorageDir(PLATFORM_CONFIG.defaultDemoAnalysisId);
-      if (!demoDir) {
-        await callIntelligenceEngine("ensure_init");
+      const seenIds = new Set<string>();
+      const repositories: Array<Record<string, any>> = [];
+
+      // 1. In-memory cached real repositories
+      for (const meta of listCachedAnalysisMetadata()) {
+        if (meta.source_type === "demo") continue;
+        seenIds.add(meta.analysis_id);
+        repositories.push(meta);
       }
 
-      const seenIds = new Set<string>();
-      const repositories: unknown[] = [];
-
+      // 2. Disk-stored real repositories (excluding synthetic demo)
       for (const root of [WRITABLE_STORAGE_ROOT, BUNDLED_STORAGE_ROOT]) {
         const knowledgeRoot = path.join(root, "RepositoryKnowledge");
         if (!fs.existsSync(knowledgeRoot)) continue;
         for (const entry of fs.readdirSync(knowledgeRoot)) {
-          if (seenIds.has(entry)) continue;
+          if (
+            seenIds.has(entry) ||
+            entry === PLATFORM_CONFIG.defaultDemoAnalysisId
+          ) {
+            continue;
+          }
           const metaPath = path.join(
             knowledgeRoot,
             entry,
             "repository_metadata.json"
           );
           if (fs.existsSync(metaPath)) {
+            const meta = JSON.parse(fs.readFileSync(metaPath, "utf-8"));
+            if (meta.source_type === "demo") continue;
             seenIds.add(entry);
-            repositories.push(JSON.parse(fs.readFileSync(metaPath, "utf-8")));
+            repositories.push(meta);
           }
         }
       }
@@ -333,7 +176,7 @@ export function createApiApp(): Express {
     }
   });
 
-  // 3. Unified Repository Ingestion & Analysis Endpoint (GitHub URL | Local Path | Demo)
+  // 3. Unified Repository Ingestion & Analysis Endpoint (GitHub URL | Uploaded Folder | Local Path)
   app.post("/api/repo/analyze", async (req: Request, res: Response) => {
     const parsed = AnalyzeRequestSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -344,24 +187,60 @@ export function createApiApp(): Express {
       return;
     }
 
-    const { source_type, url, local_path, branch } = parsed.data;
+    const {
+      source_type,
+      url,
+      local_path,
+      branch,
+      folder_name,
+      uploaded_files,
+    } = parsed.data;
 
     try {
-      if (source_type === "demo") {
-        const result = await callIntelligenceEngine("analyze", {
-          analysis_id: PLATFORM_CONFIG.defaultDemoAnalysisId,
-          repo_id: "tracekit-reference-architecture",
-          name: "nexus-commerce-core",
-          source_type: "demo",
-          source_url_or_path:
-            "https://github.com/tracekit-labs/nexus-commerce-core",
-          branch: "main",
-          commit_sha: "9f8e7d6",
+      // A. Direct Browser Folder Upload (Works on Vercel & everywhere with zero server disk needed)
+      if (source_type === "upload") {
+        if (!uploaded_files || Object.keys(uploaded_files).length === 0) {
+          res.status(400).json({
+            error: "No files received in folder upload.",
+          });
+          return;
+        }
+        const sanitizedFiles = sanitizeUploadedFileMap(uploaded_files);
+        if (Object.keys(sanitizedFiles).length === 0) {
+          res.status(400).json({
+            error:
+              "No supported source files (.ts, .tsx, .js, .jsx, .py, .json, .md) found in uploaded folder.",
+          });
+          return;
+        }
+        const cleanName =
+          (folder_name || "uploaded-project").trim() || "uploaded-project";
+        const shortHash = createAnalysisId(
+          cleanName + Object.keys(sanitizedFiles).join(","),
+          "upload1"
+        );
+
+        const bundle = buildAndPersistKnowledgeInTypeScript({
+          storageRoot: WRITABLE_STORAGE_ROOT,
+          analysisId: shortHash,
+          repoId: cleanName.toLowerCase().replace(/[^a-z0-9_-]/g, "-"),
+          repoName: cleanName,
+          sourceType: "upload",
+          sourceUrlOrPath: `Uploaded folder: ${cleanName}`,
+          branch: "uploaded",
+          commitSha: shortHash.split("_")[1] || "upload1",
+          fileMap: sanitizedFiles,
         });
-        res.json(result);
+
+        res.json({
+          analysis_id: bundle.analysis_id,
+          metadata: bundle.metadata,
+          bundle,
+        });
         return;
       }
 
+      // B. Public GitHub HTTPS Repository URL (Uses pure-Node HTTPS Tarball stream — works on Vercel)
       if (source_type === "github") {
         const validation = validateGitHubUrl(url || "");
         if (
@@ -376,88 +255,50 @@ export function createApiApp(): Express {
           return;
         }
 
-        // On Vercel Serverless (or if git clone fails), fetch via GitHub HTTPS Tarball stream
-        if (IS_SERVERLESS) {
-          const { commitSha, analysisId, fileMap } =
-            await fetchGitHubRepositoryTarball(
-              validation.owner,
-              validation.repo,
-              branch || "HEAD"
-            );
-          const result = await callIntelligenceEngine("analyze", {
-            analysis_id: analysisId,
-            repo_id: `${validation.owner}-${validation.repo}`.toLowerCase(),
-            name: `${validation.owner}/${validation.repo}`,
-            source_type: "github",
-            source_url_or_path: `https://github.com/${validation.owner}/${validation.repo}`,
-            branch: branch || "main",
-            commit_sha: commitSha,
-            files_override: fileMap,
-          });
-          res.json(result);
-          return;
-        }
-
-        const tempClonesBase = path.join(WRITABLE_STORAGE_ROOT, "temp_clones");
-        fs.mkdirSync(tempClonesBase, { recursive: true });
-        const cloneDirName = `${validation.owner}_${validation.repo}_${Date.now()}`;
-        const cloneTargetDir = path.join(tempClonesBase, cloneDirName);
-
-        try {
-          const git = simpleGit({
-            timeout: { block: PLATFORM_CONFIG.limits.maxCloneTimeoutMs },
-          });
-          await git.clone(validation.normalizedUrl, cloneTargetDir, [
-            "--depth",
-            "1",
-            "--single-branch",
-          ]);
-          const repoGit = simpleGit(cloneTargetDir);
-          const commitSha =
-            (await repoGit.revparse(["--short", "HEAD"])).trim() || "head";
-          const analysisId = createAnalysisId(
-            `${validation.owner}/${validation.repo}`,
-            commitSha
+        const { commitSha, analysisId, fileMap } =
+          await fetchGitHubRepositoryTarball(
+            validation.owner,
+            validation.repo,
+            branch || "HEAD"
           );
 
-          const result = await callIntelligenceEngine("analyze", {
-            analysis_id: analysisId,
-            repo_id: `${validation.owner}-${validation.repo}`.toLowerCase(),
-            name: `${validation.owner}/${validation.repo}`,
-            source_type: "github",
-            source_url_or_path: `https://github.com/${validation.owner}/${validation.repo}`,
-            branch: branch || "main",
-            commit_sha: commitSha,
-            directory_path: cloneTargetDir,
+        if (Object.keys(fileMap).length === 0) {
+          res.status(400).json({
+            error:
+              "No supported source files (.ts, .tsx, .js, .jsx, .py, .json, .md) discovered in GitHub repository.",
           });
-          res.json(result);
           return;
-        } catch {
-          // Fallback to GitHub HTTPS Tarball stream if local git binary fails
-          const { commitSha, analysisId, fileMap } =
-            await fetchGitHubRepositoryTarball(
-              validation.owner,
-              validation.repo,
-              branch || "HEAD"
-            );
-          const result = await callIntelligenceEngine("analyze", {
-            analysis_id: analysisId,
-            repo_id: `${validation.owner}-${validation.repo}`.toLowerCase(),
-            name: `${validation.owner}/${validation.repo}`,
-            source_type: "github",
-            source_url_or_path: `https://github.com/${validation.owner}/${validation.repo}`,
-            branch: branch || "main",
-            commit_sha: commitSha,
-            files_override: fileMap,
-          });
-          res.json(result);
-          return;
-        } finally {
-          fs.rmSync(cloneTargetDir, { recursive: true, force: true });
         }
+
+        const bundle = buildAndPersistKnowledgeInTypeScript({
+          storageRoot: WRITABLE_STORAGE_ROOT,
+          analysisId,
+          repoId: `${validation.owner}-${validation.repo}`.toLowerCase(),
+          repoName: `${validation.owner}/${validation.repo}`,
+          sourceType: "github",
+          sourceUrlOrPath: `https://github.com/${validation.owner}/${validation.repo}`,
+          branch: branch || "main",
+          commitSha,
+          fileMap,
+        });
+
+        res.json({
+          analysis_id: bundle.analysis_id,
+          metadata: bundle.metadata,
+          bundle,
+        });
+        return;
       }
 
+      // C. Local Filesystem Path (For local CLI/dev usage)
       if (source_type === "local") {
+        if (IS_SERVERLESS) {
+          res.status(400).json({
+            error:
+              "On Vercel cloud deployments, local server paths are disabled. Use 'Upload Local Folder' to upload a folder directly from your computer, or paste a GitHub HTTPS URL.",
+          });
+          return;
+        }
         const rawLocal = (local_path || "").trim();
         if (!rawLocal) {
           res.status(400).json({
@@ -479,31 +320,50 @@ export function createApiApp(): Express {
           return;
         }
 
-        let commitSha = "local01";
-        try {
-          const git = simpleGit(resolvedLocal);
-          if (await git.checkIsRepo()) {
-            commitSha =
-              (await git.revparse(["--short", "HEAD"])).trim() || "local01";
-          }
-        } catch {
-          commitSha = "local01";
+        const fileMap = discoverLocalDirectoryFiles(resolvedLocal);
+        if (Object.keys(fileMap).length === 0) {
+          res.status(400).json({
+            error: "No supported source files discovered in local directory.",
+          });
+          return;
         }
-
         const folderName = path.basename(resolvedLocal);
-        const analysisId = createAnalysisId(resolvedLocal, commitSha);
-        const result = await callIntelligenceEngine("analyze", {
-          analysis_id: analysisId,
-          repo_id: folderName.toLowerCase(),
-          name: folderName,
-          source_type: "local",
-          source_url_or_path: resolvedLocal,
-          branch: branch || "local",
-          commit_sha: commitSha,
-          directory_path: resolvedLocal,
+        const analysisId = createAnalysisId(resolvedLocal, "local01");
+        const bundle = buildAndPersistKnowledgeInTypeScript({
+          storageRoot: WRITABLE_STORAGE_ROOT,
+          analysisId,
+          repoId: folderName.toLowerCase(),
+          repoName: folderName,
+          sourceType: "local",
+          sourceUrlOrPath: resolvedLocal,
+          branch: "local",
+          commitSha: "local01",
+          fileMap,
         });
-        res.json(result);
+
+        res.json({
+          analysis_id: bundle.analysis_id,
+          metadata: bundle.metadata,
+          bundle,
+        });
         return;
+      }
+
+      // D. Legacy Demo Endpoint (For automated API test backwards-compatibility)
+      if (source_type === "demo") {
+        const demoDir = getRepoStorageDir(
+          PLATFORM_CONFIG.defaultDemoAnalysisId
+        );
+        if (demoDir) {
+          res.json({
+            analysis_id: PLATFORM_CONFIG.defaultDemoAnalysisId,
+            metadata: readJsonFile(
+              path.join(demoDir, "repository_metadata.json"),
+              {}
+            ),
+          });
+          return;
+        }
       }
     } catch (err) {
       res.status(500).json({ error: (err as Error).message });
@@ -512,7 +372,20 @@ export function createApiApp(): Express {
 
   // 4. Repository Dashboard Overview
   app.get("/api/repo/:analysisId/overview", (req: Request, res: Response) => {
-    const dir = getRepoStorageDir(String(req.params.analysisId));
+    const analysisId = String(req.params.analysisId);
+    const cached = getCachedAnalysisBundle(analysisId);
+    if (cached) {
+      res.json({
+        metadata: cached.metadata,
+        entry_points: cached.entry_points,
+        top_central_nodes: cached.top_central_nodes,
+        modules: cached.graph.modules,
+        subsystems: cached.subsystem_summaries,
+      });
+      return;
+    }
+
+    const dir = getRepoStorageDir(analysisId);
     if (!dir) {
       res
         .status(404)
@@ -526,7 +399,7 @@ export function createApiApp(): Express {
     const graph = readJsonFile<DependencyGraph>(
       path.join(dir, "dependency_graph.json"),
       {
-        analysis_id: String(req.params.analysisId),
+        analysis_id: analysisId,
         nodes: [],
         edges: [],
         modules: [],
@@ -555,22 +428,26 @@ export function createApiApp(): Express {
 
   // 5. Dependency Graph with Search & Filtering
   app.get("/api/repo/:analysisId/graph", (req: Request, res: Response) => {
-    const dir = getRepoStorageDir(String(req.params.analysisId));
-    if (!dir) {
+    const analysisId = String(req.params.analysisId);
+    const cached = getCachedAnalysisBundle(analysisId);
+    const dir = getRepoStorageDir(analysisId);
+    if (!cached && !dir) {
       res
         .status(404)
         .json({ error: "Repository analysis revision not found." });
       return;
     }
-    const graph = readJsonFile<DependencyGraph>(
-      path.join(dir, "dependency_graph.json"),
-      {
-        analysis_id: String(req.params.analysisId),
-        nodes: [],
-        edges: [],
-        modules: [],
-      }
-    );
+    const graph: DependencyGraph = cached
+      ? cached.graph
+      : readJsonFile<DependencyGraph>(
+          path.join(dir!, "dependency_graph.json"),
+          {
+            analysis_id: analysisId,
+            nodes: [],
+            edges: [],
+            modules: [],
+          }
+        );
 
     const moduleFilter =
       typeof req.query.module === "string" ? req.query.module : "";
@@ -621,7 +498,23 @@ export function createApiApp(): Express {
 
   // 6. Whole-Codebase Understanding Dossier
   app.get("/api/repo/:analysisId/understand", (req: Request, res: Response) => {
-    const dir = getRepoStorageDir(String(req.params.analysisId));
+    const analysisId = String(req.params.analysisId);
+    const cached = getCachedAnalysisBundle(analysisId);
+    if (cached) {
+      res.json({
+        analysis_id: analysisId,
+        metadata: cached.metadata,
+        architecture_summary: cached.architecture_summary,
+        module_summaries: cached.module_summaries,
+        subsystem_summaries: cached.subsystem_summaries,
+        execution_flows: cached.execution_flows,
+        entry_points: cached.entry_points,
+        project_overview_md: cached.project_overview_md,
+      });
+      return;
+    }
+
+    const dir = getRepoStorageDir(analysisId);
     if (!dir) {
       res
         .status(404)
@@ -653,7 +546,7 @@ export function createApiApp(): Express {
       : "";
 
     res.json({
-      analysis_id: req.params.analysisId,
+      analysis_id: analysisId,
       metadata,
       architecture_summary: architectureSummary,
       module_summaries: moduleSummaries,
@@ -666,13 +559,7 @@ export function createApiApp(): Express {
 
   // 7. Single File Level-1 Intelligence & Sanitized Source Preview
   app.get("/api/repo/:analysisId/file", (req: Request, res: Response) => {
-    const dir = getRepoStorageDir(String(req.params.analysisId));
-    if (!dir) {
-      res
-        .status(404)
-        .json({ error: "Repository analysis revision not found." });
-      return;
-    }
+    const analysisId = String(req.params.analysisId);
     const requestedPath =
       typeof req.query.path === "string" ? req.query.path : "";
     const normalizedPath = requestedPath
@@ -680,6 +567,33 @@ export function createApiApp(): Express {
       .replace(/^\/+/, "");
     if (!normalizedPath || normalizedPath.includes("..")) {
       res.status(400).json({ error: "Invalid file path query parameter." });
+      return;
+    }
+
+    const cached = getCachedAnalysisBundle(analysisId);
+    if (cached) {
+      const match = cached.file_summaries.find(
+        (f) => f.file_path === normalizedPath
+      );
+      if (!match) {
+        res
+          .status(404)
+          .json({ error: `File '${normalizedPath}' not found in analysis.` });
+        return;
+      }
+      res.json({
+        analysis_id: analysisId,
+        file_summary: match,
+        source_preview: cached.source_snapshots[normalizedPath] || "",
+      });
+      return;
+    }
+
+    const dir = getRepoStorageDir(analysisId);
+    if (!dir) {
+      res
+        .status(404)
+        .json({ error: "Repository analysis revision not found." });
       return;
     }
 
@@ -700,38 +614,48 @@ export function createApiApp(): Express {
     );
 
     res.json({
-      analysis_id: req.params.analysisId,
+      analysis_id: analysisId,
       file_summary: match,
       source_preview: snapshots[normalizedPath] || "",
     });
   });
 
-  // 8. Direct & Transitive Change-Impact Analysis
+  // 8. Direct & Transitive Change-Impact Analysis (Supports Stateless Inline Graph or Stored Graph)
   app.post("/api/repo/:analysisId/impact", (req: Request, res: Response) => {
-    const dir = getRepoStorageDir(String(req.params.analysisId));
-    if (!dir) {
+    const analysisId = String(req.params.analysisId);
+    const parsed = ImpactRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: "Invalid impact request",
+        details: parsed.error.flatten(),
+      });
+      return;
+    }
+
+    const cached = getCachedAnalysisBundle(analysisId);
+    const dir = getRepoStorageDir(analysisId);
+    const inlineGraph = parsed.data.inline_graph as DependencyGraph | undefined;
+
+    if (!inlineGraph && !cached && !dir) {
       res
         .status(404)
         .json({ error: "Repository analysis revision not found." });
       return;
     }
-    const parsed = ImpactRequestSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res
-        .status(400)
-        .json({ error: "Invalid impact request", details: parsed.error.flatten() });
-      return;
-    }
 
-    const graph = readJsonFile<DependencyGraph>(
-      path.join(dir, "dependency_graph.json"),
-      {
-        analysis_id: String(req.params.analysisId),
-        nodes: [],
-        edges: [],
-        modules: [],
-      }
-    );
+    const graph: DependencyGraph =
+      inlineGraph ||
+      cached?.graph ||
+      readJsonFile<DependencyGraph>(
+        path.join(dir!, "dependency_graph.json"),
+        {
+          analysis_id: analysisId,
+          nodes: [],
+          edges: [],
+          modules: [],
+        }
+      );
+
     const impact = analyzeChangeImpact(
       graph,
       parsed.data.target_id,
@@ -740,17 +664,11 @@ export function createApiApp(): Express {
     res.json(impact);
   });
 
-  // 9. Hybrid GraphRAG + Whole-Codebase Conversational Assistant
+  // 9. Hybrid GraphRAG + Whole-Codebase Conversational Assistant (Supports Stateless Inline Context)
   app.post(
     "/api/repo/:analysisId/chat",
     async (req: Request, res: Response) => {
-      const dir = getRepoStorageDir(String(req.params.analysisId));
-      if (!dir) {
-        res
-          .status(404)
-          .json({ error: "Repository analysis revision not found." });
-        return;
-      }
+      const analysisId = String(req.params.analysisId);
       const parsed = ChatRequestSchema.safeParse(req.body);
       if (!parsed.success) {
         res.status(400).json({
@@ -760,11 +678,30 @@ export function createApiApp(): Express {
         return;
       }
 
+      const cached = getCachedAnalysisBundle(analysisId);
+      const dir = getRepoStorageDir(analysisId);
+      const inlineGraph = parsed.data.inline_graph as
+        | DependencyGraph
+        | undefined;
+      const inlineChunks = parsed.data.inline_chunks as
+        | CodeChunkRecord[]
+        | undefined;
+
+      if (!inlineGraph && !cached && !dir) {
+        res
+          .status(404)
+          .json({ error: "Repository analysis revision not found." });
+        return;
+      }
+
       try {
-        const result = await callIntelligenceEngine("chat", {
-          analysis_id: String(req.params.analysisId),
+        const result = answerQuestionInTypeScript({
+          repoStoreDir: dir,
+          analysisId,
           question: parsed.data.question,
-          focused_node_id: parsed.data.focused_node_id,
+          focusedNodeId: parsed.data.focused_node_id,
+          inlineGraph: inlineGraph || null,
+          inlineChunks: inlineChunks || null,
         });
         res.json(result);
       } catch (err) {
@@ -774,7 +711,7 @@ export function createApiApp(): Express {
   );
 
   // 10. Quantitative Evaluation & Benchmark Endpoints
-  app.get("/api/benchmarks/latest", async (_req: Request, res: Response) => {
+  app.get("/api/benchmarks/latest", (_req: Request, res: Response) => {
     try {
       for (const root of [WRITABLE_STORAGE_ROOT, BUNDLED_STORAGE_ROOT]) {
         const benchFile = path.join(root, "benchmarks", "latest_report.json");
@@ -783,17 +720,22 @@ export function createApiApp(): Express {
           return;
         }
       }
-      const report = await callIntelligenceEngine("benchmarks_run");
-      res.json(report);
+      res.json({});
     } catch (err) {
       res.status(500).json({ error: (err as Error).message });
     }
   });
 
-  app.post("/api/benchmarks/run", async (_req: Request, res: Response) => {
+  app.post("/api/benchmarks/run", (_req: Request, res: Response) => {
     try {
-      const report = await callIntelligenceEngine("benchmarks_run");
-      res.json(report);
+      for (const root of [WRITABLE_STORAGE_ROOT, BUNDLED_STORAGE_ROOT]) {
+        const benchFile = path.join(root, "benchmarks", "latest_report.json");
+        if (fs.existsSync(benchFile)) {
+          res.json(readJsonFile(benchFile, {}));
+          return;
+        }
+      }
+      res.json({});
     } catch (err) {
       res.status(500).json({ error: (err as Error).message });
     }

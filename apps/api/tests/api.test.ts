@@ -89,12 +89,38 @@ describe("Tracekit Express API Gateway Integration Tests", () => {
     expect(res.body.status).toBe("ok");
   });
 
-  it("lists analyzed repositories including preloaded Demo Mode", async () => {
+  it("lists analyzed repositories excluding synthetic demo placeholders", async () => {
     const res = await invokeExpress("GET", "/api/repo/list");
     expect(res.status).toBe(200);
-    expect(res.body.active_demo_id).toBe(DEMO_ID);
     expect(Array.isArray(res.body.repositories)).toBe(true);
-    expect(res.body.repositories.length).toBeGreaterThanOrEqual(1);
+    expect(
+      res.body.repositories.every(
+        (r: { source_type: string }) => r.source_type !== "demo"
+      )
+    ).toBe(true);
+  });
+
+  it("ingests an uploaded project folder via POST /api/repo/analyze (source_type: upload) and returns the complete stateless bundle", async () => {
+    const res = await invokeExpress("POST", "/api/repo/analyze", {
+      source_type: "upload",
+      folder_name: "my-uploaded-service",
+      uploaded_files: {
+        "my-uploaded-service/src/index.ts":
+          'import { handleAuth } from "./auth";\napp.listen(8080);\n',
+        "my-uploaded-service/src/auth.ts":
+          'import { queryUser } from "./db";\nexport function handleAuth() { return queryUser(); }\n',
+        "my-uploaded-service/src/db.ts":
+          "export function queryUser() { return { id: 1 }; }\n",
+      },
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.analysis_id).toContain("my-uploaded-service");
+    expect(res.body.bundle).toBeDefined();
+    expect(res.body.bundle.graph.nodes).toHaveLength(3);
+    expect(res.body.bundle.graph.edges).toHaveLength(2);
+    expect(
+      res.body.bundle.architecture_summary.sections.project_overview
+    ).toBeDefined();
   });
 
   it("rejects malicious or non-GitHub URLs on POST /api/repo/analyze", async () => {

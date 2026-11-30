@@ -1,9 +1,9 @@
 import { create } from "zustand";
-import { PLATFORM_CONFIG } from "@tracekit/config";
-import type {
-  DependencyGraph,
-  ChangeImpactResult,
-  GraphNode,
+import {
+  analyzeChangeImpact,
+  type DependencyGraph,
+  type ChangeImpactResult,
+  type GraphNode,
 } from "@tracekit/graph-engine";
 
 export type PlatformTab =
@@ -61,6 +61,25 @@ export interface ChatTurn {
   provider_used?: string;
   retrieval_latency_ms?: number;
   generation_latency_ms?: number;
+}
+
+export interface FileSummaryRecord {
+  file_path: string;
+  language: string;
+  lines_of_code: number;
+  module_id: string;
+  subsystem_id: string;
+  role: string;
+  is_entry_point: boolean;
+  entry_point_reason?: string;
+  exports: string[];
+  internal_dependencies: string[];
+  external_packages: string[];
+  dependents: string[];
+  in_degree: number;
+  out_degree: number;
+  risk_level: string;
+  summary: string;
 }
 
 export interface UnderstandingPayload {
@@ -165,34 +184,30 @@ export interface UnderstandingPayload {
 }
 
 export interface FileInspectorPayload {
-  file_summary: {
-    file_path: string;
-    language: string;
-    lines_of_code: number;
-    module_id: string;
-    subsystem_id: string;
-    role: string;
-    is_entry_point: boolean;
-    entry_point_reason?: string;
-    exports: string[];
-    internal_dependencies: string[];
-    external_packages: string[];
-    dependents: string[];
-    in_degree: number;
-    out_degree: number;
-    risk_level: string;
-    summary: string;
-  };
+  file_summary: FileSummaryRecord;
   source_preview: string;
+}
+
+export interface ClientAnalysisSession {
+  analysis_id: string;
+  metadata: RepositoryMetadata;
+  understanding: UnderstandingPayload;
+  graph: DependencyGraph;
+  topCentralNodes: GraphNode[];
+  fileSummariesMap: Record<string, FileSummaryRecord>;
+  sourceSnapshotsMap: Record<string, string>;
 }
 
 interface PlatformState {
   activeTab: PlatformTab;
   activeAnalysisId: string;
   repositories: RepositoryMetadata[];
+  sessionsById: Record<string, ClientAnalysisSession>;
   understanding: UnderstandingPayload | null;
   graph: DependencyGraph | null;
   topCentralNodes: GraphNode[];
+  fileSummariesMap: Record<string, FileSummaryRecord>;
+  sourceSnapshotsMap: Record<string, string>;
   selectedNodeId: string | null;
   focusMode: boolean;
   impactMode: boolean;
@@ -210,11 +225,13 @@ interface PlatformState {
   setActiveTab: (tab: PlatformTab) => void;
   loadInitialPlatformData: (analysisId?: string) => Promise<void>;
   analyzeRepository: (payload: {
-    source_type: "github" | "local" | "demo";
+    source_type: "github" | "upload" | "local";
     url?: string;
     local_path?: string;
     branch?: string;
-  }) => Promise<void>;
+    folder_name?: string;
+    uploaded_files?: Record<string, string>;
+  }) => Promise<boolean>;
   selectNode: (nodeId: string | null, triggerImpact?: boolean) => Promise<void>;
   setFocusMode: (enabled: boolean) => void;
   setImpactMode: (enabled: boolean) => Promise<void>;
@@ -227,11 +244,14 @@ const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "";
 
 export const usePlatformStore = create<PlatformState>((set, get) => ({
   activeTab: "home",
-  activeAnalysisId: PLATFORM_CONFIG.defaultDemoAnalysisId,
+  activeAnalysisId: "",
   repositories: [],
+  sessionsById: {},
   understanding: null,
   graph: null,
   topCentralNodes: [],
+  fileSummariesMap: {},
+  sourceSnapshotsMap: {},
   selectedNodeId: null,
   focusMode: false,
   impactMode: false,
@@ -251,62 +271,101 @@ export const usePlatformStore = create<PlatformState>((set, get) => ({
   loadInitialPlatformData: async (targetAnalysisId?: string) => {
     set({ isLoading: true, error: null });
     try {
-      const listRes = await fetch(`${API_BASE}/api/repo/list`);
-      const listData = await listRes.json();
-      const repos: RepositoryMetadata[] = listData.repositories || [];
-      const chosenId =
-        targetAnalysisId ||
-        get().activeAnalysisId ||
-        listData.active_demo_id ||
-        PLATFORM_CONFIG.defaultDemoAnalysisId;
+      // Always load the 5-repository real-world GitHub benchmark report
+      const bmRes = await fetch(`${API_BASE}/api/benchmarks/latest`);
+      const bmData = bmRes.ok ? await bmRes.json() : null;
 
-      const [ovRes, grRes, unRes, bmRes] = await Promise.all([
+      // If switching to an already-analyzed client session in memory, restore it immediately
+      if (targetAnalysisId && get().sessionsById[targetAnalysisId]) {
+        const session = get().sessionsById[targetAnalysisId];
+        const defaultNode =
+          session.graph.nodes[0]?.id || null;
+        set({
+          activeAnalysisId: session.analysis_id,
+          understanding: session.understanding,
+          graph: session.graph,
+          topCentralNodes: session.topCentralNodes,
+          fileSummariesMap: session.fileSummariesMap,
+          sourceSnapshotsMap: session.sourceSnapshotsMap,
+          selectedNodeId: defaultNode,
+          impactResult: defaultNode
+            ? analyzeChangeImpact(session.graph, defaultNode)
+            : null,
+          benchmarkReport: bmData || get().benchmarkReport,
+          isLoading: false,
+        });
+        return;
+      }
+
+      const listRes = await fetch(`${API_BASE}/api/repo/list`);
+      const listData = listRes.ok
+        ? await listRes.json()
+        : { repositories: [] };
+      const serverRepos: RepositoryMetadata[] = listData.repositories || [];
+
+      // Merge server repos with client session repos (zero mock data)
+      const existingRepos = get().repositories;
+      const mergedMap = new Map<string, RepositoryMetadata>();
+      for (const r of [...existingRepos, ...serverRepos]) {
+        if (r && r.analysis_id && r.source_type !== "demo") {
+          mergedMap.set(r.analysis_id, r);
+        }
+      }
+      const mergedRepos = Array.from(mergedMap.values());
+      const chosenId = targetAnalysisId || get().activeAnalysisId || mergedRepos[0]?.analysis_id || "";
+
+      if (!chosenId) {
+        set({
+          repositories: mergedRepos,
+          benchmarkReport: bmData,
+          isLoading: false,
+        });
+        return;
+      }
+
+      const [ovRes, grRes, unRes] = await Promise.all([
         fetch(`${API_BASE}/api/repo/${chosenId}/overview`),
         fetch(`${API_BASE}/api/repo/${chosenId}/graph`),
         fetch(`${API_BASE}/api/repo/${chosenId}/understand`),
-        fetch(`${API_BASE}/api/benchmarks/latest`),
       ]);
 
       if (!grRes.ok || !unRes.ok) {
-        throw new Error(`Failed to load intelligence for revision ${chosenId}`);
+        set({
+          repositories: mergedRepos,
+          benchmarkReport: bmData,
+          isLoading: false,
+        });
+        return;
       }
 
-      const [ovData, grData, unData, bmData] = await Promise.all([
+      const [ovData, grData, unData] = await Promise.all([
         ovRes.json(),
         grRes.json(),
         unRes.json(),
-        bmRes.ok ? bmRes.json() : Promise.resolve(null),
       ]);
 
       const defaultNode =
-        grData.nodes?.find(
-          (n: GraphNode) =>
-            n.file_path.includes("auth.service") || n.in_degree >= 2
-        )?.id ||
+        grData.nodes?.find((n: GraphNode) => n.in_degree >= 2)?.id ||
         grData.nodes?.[0]?.id ||
         null;
 
       set({
-        repositories: repos,
+        repositories: mergedRepos,
         activeAnalysisId: chosenId,
         understanding: unData,
         graph: grData,
         topCentralNodes: ovData.top_central_nodes || [],
         selectedNodeId: defaultNode,
-        impactResult: null,
+        impactResult:
+          defaultNode && grData
+            ? analyzeChangeImpact(grData, defaultNode)
+            : null,
         aiHighlightedNodeIds: [],
         benchmarkReport: bmData,
         isLoading: false,
       });
-
-      if (defaultNode) {
-        await get().selectNode(defaultNode, false);
-      }
-    } catch (err) {
-      set({
-        isLoading: false,
-        error: (err as Error).message || "Failed to initialize platform state.",
-      });
+    } catch {
+      set({ isLoading: false });
     }
   },
 
@@ -322,17 +381,85 @@ export const usePlatformStore = create<PlatformState>((set, get) => ({
       if (!res.ok) {
         throw new Error(data.error || "Repository analysis failed.");
       }
+
+      // If the server returned the full stateless analysis bundle, hydrate the store directly
+      // so Vercel serverless function isolation never causes a 404 on subsequent clicks!
+      if (data.bundle) {
+        const b = data.bundle;
+        const understandingPayload: UnderstandingPayload = {
+          analysis_id: b.analysis_id,
+          metadata: b.metadata,
+          architecture_summary: b.architecture_summary,
+          module_summaries: b.module_summaries || [],
+          subsystem_summaries: b.subsystem_summaries || [],
+          execution_flows: b.execution_flows || [],
+          entry_points: b.entry_points || [],
+          project_overview_md: b.project_overview_md || "",
+        };
+
+        const fileSummariesMap: Record<string, FileSummaryRecord> = {};
+        for (const fsRec of b.file_summaries || []) {
+          fileSummariesMap[fsRec.file_path] = fsRec;
+        }
+
+        const graphData: DependencyGraph = b.graph;
+        const defaultNode =
+          graphData.nodes?.find((n: GraphNode) => n.in_degree >= 2)?.id ||
+          graphData.nodes?.[0]?.id ||
+          null;
+
+        const session: ClientAnalysisSession = {
+          analysis_id: b.analysis_id,
+          metadata: b.metadata,
+          understanding: understandingPayload,
+          graph: graphData,
+          topCentralNodes: b.top_central_nodes || [],
+          fileSummariesMap,
+          sourceSnapshotsMap: b.source_snapshots || {},
+        };
+
+        const currentRepos = get().repositories.filter(
+          (r) => r.analysis_id !== b.analysis_id && r.source_type !== "demo"
+        );
+
+        set({
+          isAnalyzingRepo: false,
+          activeAnalysisId: b.analysis_id,
+          repositories: [b.metadata, ...currentRepos],
+          sessionsById: {
+            ...get().sessionsById,
+            [b.analysis_id]: session,
+          },
+          understanding: understandingPayload,
+          graph: graphData,
+          topCentralNodes: b.top_central_nodes || [],
+          fileSummariesMap,
+          sourceSnapshotsMap: b.source_snapshots || {},
+          selectedNodeId: defaultNode,
+          impactMode: true,
+          impactResult: defaultNode
+            ? analyzeChangeImpact(graphData, defaultNode)
+            : null,
+          chatHistory: [],
+          inspectedFile: null,
+          aiHighlightedNodeIds: [],
+        });
+        return true;
+      }
+
       set({
         isAnalyzingRepo: false,
         chatHistory: [],
         inspectedFile: null,
       });
       await get().loadInitialPlatformData(data.analysis_id);
+      return true;
     } catch (err) {
       set({
         isAnalyzingRepo: false,
         error: (err as Error).message,
       });
+      return false;
     }
   },
 
@@ -342,24 +469,12 @@ export const usePlatformStore = create<PlatformState>((set, get) => ({
       set({ impactResult: null });
       return;
     }
-    const { activeAnalysisId, impactMode } = get();
-    if (triggerImpact || impactMode) {
-      try {
-        const res = await fetch(
-          `${API_BASE}/api/repo/${activeAnalysisId}/impact`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ target_id: nodeId }),
-          }
-        );
-        if (res.ok) {
-          const imp: ChangeImpactResult = await res.json();
-          set({ impactResult: imp });
-        }
-      } catch {
-        // Ignore transient errors
-      }
+    const { graph, impactMode } = get();
+    // Compute Change-Impact directly in the client using @tracekit/graph-engine!
+    // Instantaneous (0ms network latency) and immune to serverless cold starts.
+    if (graph && (triggerImpact || impactMode)) {
+      const imp = analyzeChangeImpact(graph, nodeId);
+      set({ impactResult: imp });
     }
   },
 
@@ -367,9 +482,9 @@ export const usePlatformStore = create<PlatformState>((set, get) => ({
 
   setImpactMode: async (enabled) => {
     set({ impactMode: enabled });
-    const { selectedNodeId } = get();
-    if (enabled && selectedNodeId) {
-      await get().selectNode(selectedNodeId, true);
+    const { selectedNodeId, graph } = get();
+    if (enabled && selectedNodeId && graph) {
+      set({ impactResult: analyzeChangeImpact(graph, selectedNodeId) });
     }
   },
 
@@ -378,14 +493,30 @@ export const usePlatformStore = create<PlatformState>((set, get) => ({
       set({ inspectedFile: null });
       return;
     }
-    const { activeAnalysisId } = get();
+    const norm = filePath.replace(/\\/g, "/").replace(/^\/+/, "");
+    const { fileSummariesMap, sourceSnapshotsMap, activeAnalysisId } = get();
+
+    // Check in-memory session bundle first (0ms latency, works 100% on Vercel)
+    if (fileSummariesMap[norm]) {
+      set({
+        inspectedFile: {
+          file_summary: fileSummariesMap[norm],
+          source_preview: sourceSnapshotsMap[norm] || "",
+        },
+        selectedNodeId: norm,
+      });
+      return;
+    }
+
+    // Fallback to API fetch if loaded from local disk
+    if (!activeAnalysisId) return;
     try {
       const res = await fetch(
-        `${API_BASE}/api/repo/${activeAnalysisId}/file?path=${encodeURIComponent(filePath)}`
+        `${API_BASE}/api/repo/${activeAnalysisId}/file?path=${encodeURIComponent(norm)}`
       );
       if (res.ok) {
         const data: FileInspectorPayload = await res.json();
-        set({ inspectedFile: data, selectedNodeId: filePath });
+        set({ inspectedFile: data, selectedNodeId: norm });
       }
     } catch {
       // Ignore
@@ -395,7 +526,14 @@ export const usePlatformStore = create<PlatformState>((set, get) => ({
   askQuestion: async (question) => {
     const trimmed = question.trim();
     if (!trimmed) return;
-    const { activeAnalysisId, selectedNodeId, chatHistory } = get();
+    const { activeAnalysisId, selectedNodeId, chatHistory, graph } = get();
+    if (!activeAnalysisId || !graph) {
+      set({
+        error:
+          "Please ingest a GitHub repository URL or upload a project folder first.",
+      });
+      return;
+    }
     set({ isAskingAi: true, error: null });
     try {
       const res = await fetch(`${API_BASE}/api/repo/${activeAnalysisId}/chat`, {
@@ -404,6 +542,8 @@ export const usePlatformStore = create<PlatformState>((set, get) => ({
         body: JSON.stringify({
           question: trimmed,
           focused_node_id: selectedNodeId || undefined,
+          // Pass inline_graph so even a cold Vercel serverless instance can answer accurately!
+          inline_graph: graph,
         }),
       });
       const data = await res.json();
