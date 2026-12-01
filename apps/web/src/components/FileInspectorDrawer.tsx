@@ -1,12 +1,58 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { X, FileCode, ArrowDownLeft, ArrowUpRight, Package } from "lucide-react";
 import { usePlatformStore } from "@/store/platform-store";
 
 export function FileInspectorDrawer() {
   const { inspectedFile, inspectFile, selectNode, setActiveTab } =
     usePlatformStore();
+  const drawerRef = useRef<HTMLDivElement | null>(null);
+  const isOpen = Boolean(inspectedFile);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const drawer = drawerRef.current;
+    drawer?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        void inspectFile(null);
+        return;
+      }
+
+      if (event.key !== "Tab" || !drawer) return;
+      const focusable = Array.from(
+        drawer.querySelectorAll<HTMLElement>(
+          'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+        )
+      );
+      if (focusable.length === 0) {
+        event.preventDefault();
+        drawer.focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      previouslyFocused?.focus();
+    };
+  }, [isOpen, inspectFile]);
 
   if (!inspectedFile) return null;
 
@@ -14,22 +60,38 @@ export function FileInspectorDrawer() {
   const lines = source_preview.split(/\r?\n/);
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex justify-end">
-      <div className="w-full max-w-2xl bg-[#0a1220] border-l border-slate-800 h-full flex flex-col shadow-2xl">
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) void inspectFile(null);
+      }}
+    >
+      <div
+        ref={drawerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="file-inspector-title"
+        tabIndex={-1}
+        className="flex h-full w-full max-w-2xl flex-col border-l border-white/[0.1] bg-[#0e1017] shadow-2xl outline-none"
+      >
         {/* Header */}
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between gap-2 bg-[#0d1729]">
+        <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] bg-[#11141c] p-4">
           <div className="flex items-center gap-2 min-w-0">
             <FileCode className="w-4 h-4 text-sky-400 shrink-0" />
-            <h3 className="text-sm font-mono font-bold text-white truncate">
+            <h3
+              id="file-inspector-title"
+              className="truncate font-mono text-sm font-bold text-white"
+            >
               {file_summary.file_path}
             </h3>
-            <span className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+            <span className="hidden rounded bg-white/[0.06] px-2 py-1 text-[10px] text-slate-300 sm:inline-flex">
               Level-1 File Intelligence
             </span>
           </div>
           <button
             onClick={() => void inspectFile(null)}
-            className="p-1.5 rounded-lg bg-slate-900 text-slate-400 hover:text-white"
+            aria-label="Close file inspector"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.04] text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white"
           >
             <X className="w-4 h-4" />
           </button>
@@ -37,24 +99,24 @@ export function FileInspectorDrawer() {
 
         {/* Metadata & Relationships */}
         <div className="p-4 space-y-4 overflow-y-auto flex-1">
-          <div className="p-3 rounded-lg bg-slate-900/90 border border-slate-800 text-xs text-slate-200 leading-relaxed">
+          <div className="p-4 rounded-lg bg-white/[0.025] border border-white/[0.08] text-sm text-slate-200 leading-relaxed">
             {file_summary.summary}
           </div>
 
-          <div className="grid grid-cols-3 gap-2 text-xs">
-            <div className="p-2.5 rounded bg-slate-900/60 border border-slate-800">
+          <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
+            <div className="p-3 rounded-lg bg-white/[0.025] border border-white/[0.08]">
               <div className="text-slate-400">Module / Subsystem</div>
               <div className="font-semibold text-white mt-0.5">
                 {file_summary.module_id} / {file_summary.subsystem_id}
               </div>
             </div>
-            <div className="p-2.5 rounded bg-slate-900/60 border border-slate-800">
+            <div className="p-3 rounded-lg bg-white/[0.025] border border-white/[0.08]">
               <div className="text-slate-400">Architectural Role</div>
               <div className="font-semibold text-sky-300 mt-0.5">
                 {file_summary.role}
               </div>
             </div>
-            <div className="p-2.5 rounded bg-slate-900/60 border border-slate-800">
+            <div className="p-3 rounded-lg bg-white/[0.025] border border-white/[0.08]">
               <div className="text-slate-400">Coupling Risk</div>
               <div className="font-semibold text-amber-300 mt-0.5">
                 {file_summary.risk_level} ({file_summary.in_degree} callers)
@@ -125,7 +187,7 @@ export function FileInspectorDrawer() {
                 Open in Change-Impact Graph →
               </button>
             </div>
-            <pre className="p-3 rounded-lg bg-[#050911] border border-slate-800 text-xs font-mono text-slate-200 overflow-x-auto leading-relaxed">
+            <pre className="overflow-x-auto rounded-lg border border-white/[0.08] bg-[#080a0f] p-4 text-xs font-mono leading-relaxed text-slate-200">
               {lines.map((line, i) => (
                 <div key={i} className="flex">
                   <span className="w-9 text-slate-600 select-none text-right pr-3 shrink-0">

@@ -169,7 +169,7 @@ export function LandingHomeView() {
   };
 
   return (
-    <div className="space-y-24 pb-16">
+    <div className="space-y-20 pb-16">
       {/* SECTION 1: Hero — Real GitHub URL Ingestion & Browser Folder Upload */}
       <section className="relative pt-8 md:pt-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
