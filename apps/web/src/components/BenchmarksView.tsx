@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Play,
   Target,
-  ShieldCheck,
   Database,
   AlertTriangle,
   GitCommit,
@@ -76,12 +75,8 @@ export function BenchmarksView() {
       <div className="doppelrand-shell">
         <div className="doppelrand-core p-6 sm:p-8 flex flex-wrap items-center justify-between gap-5">
           <div className="space-y-2 max-w-3xl">
-            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400">
-              <ShieldCheck className="w-4 h-4 stroke-[1.5]" />
-              Non-Self-Referential Multi-Repository Benchmark Evaluation
-            </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-[#f4f5f8]">
-              Real-World GitHub Corpus Verification — Run:{" "}
+              Repository benchmarks · Run{" "}
               <span
                 style={{ fontFamily: "var(--font-jetbrains), monospace" }}
                 className="text-emerald-300 text-xl"

@@ -35,9 +35,18 @@ export function RepositoryDashboardView() {
 
   return (
     <div className="space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight text-[#f4f5f8]">
+          Repository overview
+        </h1>
+        <p className="text-sm text-[#a1a8b8]">
+          Structure, entry points, and change risk for this revision.
+        </p>
+      </div>
+
       {/* Top KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div className="p-4 rounded-xl border border-slate-800 bg-[#0a1220]">
+        <div className="p-4 rounded-xl border border-white/[0.08] bg-[#0e1017]">
           <div className="text-xs text-slate-400">Parsed Source Files</div>
           <div className="text-2xl font-bold text-white mt-1">
             {meta.stats.total_files}
@@ -47,7 +56,7 @@ export function RepositoryDashboardView() {
           </div>
         </div>
 
-        <div className="p-4 rounded-xl border border-slate-800 bg-[#0a1220]">
+        <div className="p-4 rounded-xl border border-white/[0.08] bg-[#0e1017]">
           <div className="text-xs text-slate-400">Lines of Code</div>
           <div className="text-2xl font-bold text-white mt-1">
             {meta.stats.total_lines.toLocaleString()}
@@ -57,7 +66,7 @@ export function RepositoryDashboardView() {
           </div>
         </div>
 
-        <div className="p-4 rounded-xl border border-slate-800 bg-[#0a1220]">
+        <div className="p-4 rounded-xl border border-white/[0.08] bg-[#0e1017]">
           <div className="text-xs text-slate-400">Domain Modules</div>
           <div className="text-2xl font-bold text-sky-400 mt-1">
             {meta.stats.total_modules}
@@ -67,7 +76,7 @@ export function RepositoryDashboardView() {
           </div>
         </div>
 
-        <div className="p-4 rounded-xl border border-slate-800 bg-[#0a1220]">
+        <div className="p-4 rounded-xl border border-white/[0.08] bg-[#0e1017]">
           <div className="text-xs text-slate-400">Dependency Edges</div>
           <div className="text-2xl font-bold text-violet-400 mt-1">
             {meta.stats.total_edges}
@@ -77,7 +86,7 @@ export function RepositoryDashboardView() {
           </div>
         </div>
 
-        <div className="p-4 rounded-xl border border-slate-800 bg-[#0a1220]">
+        <div className="p-4 rounded-xl border border-white/[0.08] bg-[#0e1017]">
           <div className="text-xs text-slate-400">Entry Points</div>
           <div className="text-2xl font-bold text-emerald-400 mt-1">
             {understanding?.entry_points.length || 1}
@@ -87,7 +96,7 @@ export function RepositoryDashboardView() {
           </div>
         </div>
 
-        <div className="p-4 rounded-xl border border-slate-800 bg-[#0a1220]">
+        <div className="p-4 rounded-xl border border-white/[0.08] bg-[#0e1017]">
           <div className="text-xs text-slate-400">Revision Isolation</div>
           <div className="text-sm font-mono font-bold text-amber-300 mt-2 truncate">
             {meta.commit_sha}
@@ -101,7 +110,7 @@ export function RepositoryDashboardView() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Language Distribution & Entry Points (5 cols) */}
         <div className="lg:col-span-5 space-y-5">
-          <div className="rounded-xl border border-slate-800 bg-[#0a1220] p-5 space-y-3">
+          <div className="rounded-xl border border-white/[0.08] bg-[#0e1017] p-5 space-y-3">
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
               <Layers className="w-4 h-4 text-sky-400" />
               Language Distribution
@@ -127,7 +136,7 @@ export function RepositoryDashboardView() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-[#0a1220] p-5 space-y-3">
+          <div className="rounded-xl border border-white/[0.08] bg-[#0e1017] p-5 space-y-3">
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
               <Play className="w-4 h-4 text-emerald-400" />
               Discovered Application Entry Points
@@ -136,7 +145,7 @@ export function RepositoryDashboardView() {
               {understanding?.entry_points.map((ep) => (
                 <div
                   key={ep.file_path}
-                  className="p-3 rounded-lg bg-slate-900/80 border border-slate-800 flex items-center justify-between gap-2"
+                  className="p-3 rounded-lg bg-white/[0.025] border border-white/[0.08] flex items-center justify-between gap-2"
                 >
                   <div>
                     <button
@@ -166,14 +175,14 @@ export function RepositoryDashboardView() {
 
         {/* Central Architectural Hotspots & Analyzed Revisions (7 cols) */}
         <div className="lg:col-span-7 space-y-5">
-          <div className="rounded-xl border border-slate-800 bg-[#0a1220] p-5 space-y-3">
+          <div className="rounded-xl border border-white/[0.08] bg-[#0e1017] p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-white flex items-center gap-2">
                 <ShieldAlert className="w-4 h-4 text-rose-400" />
-                Most Central Architectural Modules (High Dependent Reachability)
+                Dependency hotspots
               </h3>
               <span className="text-[11px] text-slate-400">
-                Ranked by Transitive & Direct Dependents
+                Ranked by direct and transitive dependents
               </span>
             </div>
 
@@ -185,7 +194,7 @@ export function RepositoryDashboardView() {
                 return (
                   <div
                     key={node.id}
-                    className="p-3 rounded-lg bg-slate-900/80 border border-slate-800 flex flex-wrap items-center justify-between gap-2"
+                    className="p-3 rounded-lg bg-white/[0.025] border border-white/[0.08] flex flex-wrap items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -229,7 +238,7 @@ export function RepositoryDashboardView() {
           </div>
 
           {/* Isolated Revision History */}
-          <div className="rounded-xl border border-slate-800 bg-[#0a1220] p-5 space-y-3">
+          <div className="rounded-xl border border-white/[0.08] bg-[#0e1017] p-5 space-y-3">
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
               <GitBranch className="w-4 h-4 text-violet-400" />
               Isolated Repository Revisions (RepositoryKnowledge Store)
@@ -243,7 +252,7 @@ export function RepositoryDashboardView() {
                     className={`p-3 rounded-lg border flex items-center justify-between gap-2 text-xs ${
                       isActive
                         ? "bg-sky-500/10 border-sky-500/40"
-                        : "bg-slate-900/70 border-slate-800"
+                        : "bg-white/[0.025] border-white/[0.08]"
                     }`}
                   >
                     <div>

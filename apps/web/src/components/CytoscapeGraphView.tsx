@@ -241,11 +241,21 @@ export function CytoscapeGraphView() {
   if (!graph) return null;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div className="space-y-4">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight text-[#f4f5f8]">
+          Architecture graph
+        </h1>
+        <p className="text-sm text-[#a1a8b8]">
+          Explore dependencies and trace the impact of a change.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       {/* Main Interactive Graph Canvas (8 columns) */}
-      <div className="lg:col-span-8 flex flex-col rounded-xl border border-slate-800 bg-[#0a1220] overflow-hidden">
+      <div className="lg:col-span-8 flex flex-col rounded-xl border border-white/[0.08] bg-[#0e1017] overflow-hidden">
         {/* Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 p-3 border-b border-slate-800/80 bg-[#0d1729]">
+        <div className="flex flex-wrap items-center justify-between gap-2 p-3 border-b border-white/[0.08] bg-[#121722]">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
@@ -253,14 +263,16 @@ export function CytoscapeGraphView() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Search files and exports"
                 placeholder="Search file or export..."
-                className="pl-8 pr-3 py-1.5 text-xs rounded-lg bg-slate-900/90 border border-slate-700/80 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+                className="min-h-9 rounded-lg border border-white/[0.1] bg-[#090b11] py-2 pl-8 pr-3 text-xs text-slate-100 placeholder:text-slate-400 focus:border-sky-400 focus:outline-none"
               />
             </div>
 
             <div className="flex items-center gap-1.5 text-xs">
               <Filter className="w-3.5 h-3.5 text-slate-400" />
               <select
+                aria-label="Filter by module"
                 value={selectedModule}
                 onChange={(e) => setSelectedModule(e.target.value)}
                 className="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200 text-xs"
@@ -274,6 +286,7 @@ export function CytoscapeGraphView() {
               </select>
 
               <select
+                aria-label="Filter by language"
                 value={selectedLanguage}
                 onChange={(e) => setSelectedLanguage(e.target.value)}
                 className="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200 text-xs"
@@ -291,6 +304,7 @@ export function CytoscapeGraphView() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setFocusMode(!focusMode)}
+              aria-pressed={focusMode}
               className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition ${
                 focusMode
                   ? "bg-sky-500/20 text-sky-300 border-sky-500/50"
@@ -303,6 +317,7 @@ export function CytoscapeGraphView() {
 
             <button
               onClick={() => void setImpactMode(!impactMode)}
+              aria-pressed={impactMode}
               className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition ${
                 impactMode
                   ? "bg-rose-500/20 text-rose-300 border-rose-500/50"
@@ -314,6 +329,7 @@ export function CytoscapeGraphView() {
             </button>
 
             <select
+              aria-label="Graph layout"
               value={layoutName}
               onChange={(e) =>
                 setLayoutName(
@@ -337,6 +353,7 @@ export function CytoscapeGraphView() {
                 cyRef.current?.fit();
               }}
               title="Reset filters & zoom"
+              aria-label="Reset graph filters and zoom"
               className="p-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 hover:text-white"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -345,11 +362,11 @@ export function CytoscapeGraphView() {
         </div>
 
         {/* Graph Canvas */}
-        <div className="relative h-[540px] w-full bg-[#070d19]">
+        <div className="relative h-[min(68vh,680px)] min-h-[380px] w-full bg-[#080b12]">
           <div ref={containerRef} className="h-full w-full" />
 
           {/* Legend Overlay */}
-          <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-3 px-3 py-2 rounded-lg bg-slate-950/90 border border-slate-800 text-[11px] text-slate-300">
+          <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-white/[0.1] bg-[#080a0f]/95 px-3 py-2 text-[11px] text-slate-200 sm:right-auto">
             <span className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
               Entry Point
@@ -377,7 +394,7 @@ export function CytoscapeGraphView() {
       {/* Node Intelligence & Change-Impact Inspector (4 columns) */}
       <div className="lg:col-span-4 flex flex-col gap-4">
         {selectedNode ? (
-          <div className="rounded-xl border border-slate-800 bg-[#0a1220] p-4 flex flex-col gap-3">
+          <div className="rounded-xl border border-white/[0.08] bg-[#0e1017] p-4 flex flex-col gap-3">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="flex items-center gap-2">
@@ -558,6 +575,7 @@ export function CytoscapeGraphView() {
             </div>
           </div>
         )}
+      </div>
       </div>
     </div>
   );
